@@ -5,6 +5,13 @@ import { novoCapitao } from "../regras.js";
 export default class Titulo extends Phaser.Scene {
   constructor() { super("Titulo"); }
 
+  preload() {
+    // a arte do OpenArt; se faltar alguma, a cena usa as formas desenhadas por código
+    for (const nome of ["fundo-taverna", "fundo-cais", "retrato-taverneiro", "kraken"]) {
+      this.load.image(nome, `arte/${nome}.webp`);
+    }
+  }
+
   create() {
     const { width: w, height: h } = this.scale;
     // névoa: alguns blocos escuros que andam devagar

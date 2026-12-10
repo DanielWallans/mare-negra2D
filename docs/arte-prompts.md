@@ -1,0 +1,8 @@
+# Prompts da arte (OpenArt, byte-plus-seedream-5-5, 1K)
+
+**Estilo-base (em todas):** hand-drawn ink and wash illustration, dark gothic pirate atmosphere, muted teal and deep petrol blue shadows, warm amber candlelight accents, visible pen linework and cross-hatching, painterly paper texture, original design.
+
+1. **fundo-taverna** (3:2): top-down three-quarter view game map of a cramped pirate tavern interior, empty of people; long wooden bar counter along the upper wall with bottles behind it, a large rum barrel at the right end of the bar, three round wooden tables with candles spread across the plank floor, a wanted-poster notice board on the upper right wall, a heavy wooden door in the middle of the bottom wall; dark corners, candle glow pools on the floor; no text, no characters.
+2. **fundo-cais** (3:4): top-down three-quarter view game map at night of a long narrow wooden pier going straight up the middle of the image into black foggy sea, a wider wooden dock along the bottom edge with a tavern door, hanging oil lanterns along both sides of the pier, dark teal water with faint ripples, thick fog at the far end of the pier; no text, no characters, no boats.
+3. **retrato-taverneiro** (1:1): bust portrait of a grim old pirate tavern keeper, bald with a scarred face, thick grey beard, one gold earring, apron over a stained shirt, wiping a tin mug, suspicious half-closed eyes, dark background with amber candlelight from the side.
+4. **kraken** (1:1, fundo transparente): a single giant dark kraken tentacle rising out of water seen from above at three-quarter angle, suckers glowing faintly, wet slimy skin in deep teal and black, ink linework; isolated on transparent background.
