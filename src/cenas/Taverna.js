@@ -9,7 +9,7 @@ import { FALAS } from "../historia.js";
 const MAPA = [
   "######################",
   "#wwjwwwpppwwwjwwwwwjw#",
-  "#wwwwwwpppwwwwwwwwwww#",
+  "#vvvvvvqqqvvvvvvvvvvv#",
   "#....................#",
   "#bbbbbbbbb...........#",
   "#fffffffff...........#",
@@ -24,7 +24,10 @@ const MAPA = [
   "##########dd##########",
 ];
 const LEGENDA = {
-  "#": TILE.TOPO, w: TILE.PAREDE, j: TILE.PAREDE_JANELA, p: TILE.PAREDE_PRATELEIRA,
+  "#": TILE.TOPO, j: TILE.PAREDE_JANELA,
+  // parede: as 3 primeiras variações se misturam; a 4ª tem a prateleira de garrafas
+  w: TILE.PAREDE_CIMA.slice(0, 3), v: TILE.PAREDE_BAIXO.slice(0, 3),
+  p: TILE.PAREDE_CIMA[3], q: TILE.PAREDE_BAIXO[3],
   ".": [TILE.CHAO_A, TILE.CHAO_A, TILE.CHAO_B, TILE.CHAO_C], b: TILE.BALCAO_TOPO, f: TILE.BALCAO_FRENTE, d: TILE.SOLEIRA,
 };
 

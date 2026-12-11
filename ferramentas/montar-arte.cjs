@@ -74,6 +74,7 @@ const TILES = JSON.parse(fs.readFileSync(path.join(__dirname, "tiles.json"), "ut
 const tira = new PNG({ width: TILES.length * T, height: T });
 TILES.forEach((t, i) => {
   if (!t) return;
+  if (t.folha) return colar(tira, reduzir(ler(t.folha), t.caixa, T, T), i * T, 0); // tile de outra folha
   const [c, l, efeito] = t;
   const fx = {
     escuro: ([r, g, b, a]) => [r * .6, g * .6, b * .7, a],

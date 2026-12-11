@@ -12,14 +12,17 @@ export const TILE = {
   PIER: 12, AREIA: 13, FACHADA: 14, FACHADA_JANELA: 15,
   PORTA: 16, SOLEIRA: 17, BALCAO_TOPO: 18, BALCAO_FRENTE: 19,
   PIER_PONTA: 20, TELHADO: 21,
+  // parede da taverna em duas metades (cima e baixo), 4 variações cada
+  PAREDE_CIMA: [22, 23, 24, 25], PAREDE_BAIXO: [26, 27, 28, 29],
 };
-const TOTAL = 22;
+const TOTAL = 30;
 
 // Tiles que bloqueiam a passagem
 export const SOLIDOS = [
   TILE.PAREDE, TILE.PAREDE_JANELA, TILE.PAREDE_PRATELEIRA, TILE.TOPO,
   TILE.AGUA_A, TILE.AGUA_B, TILE.AGUA_BORDA, TILE.FACHADA, TILE.FACHADA_JANELA,
   TILE.BALCAO_TOPO, TILE.BALCAO_FRENTE, TILE.TELHADO,
+  ...TILE.PAREDE_CIMA, ...TILE.PAREDE_BAIXO,
 ];
 
 function chao(b, rng, base) {
