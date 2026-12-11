@@ -1,24 +1,32 @@
 import Phaser from "phaser";
-import { HEX, MONO } from "../estilo.js";
+import { HEX, FONTE } from "../estilo.js";
 
-// alvos: [{ x, y, raio, rotulo, acao }]. Mostra "[E] rotulo" no alvo mais perto.
+// alvos: [{ x, y, raio, rotulo, acao }]. Mostra "E rotulo" sobre o alvo mais perto da frente do capitão.
 export function criarInteracoes(cena, capitao, alvos) {
-  const aviso = cena.add.text(0, 0, "", { fontFamily: MONO, fontSize: "14px", color: HEX.ambar, backgroundColor: "rgba(7,9,11,.75)", padding: { x: 8, y: 4 } })
-    .setOrigin(.5, 1).setDepth(9000).setVisible(false);
+  const aviso = cena.add.text(0, 0, "", { fontFamily: FONTE, fontSize: "17px", color: HEX.ambar, backgroundColor: "#1c120cdd", padding: { x: 8, y: 4 } })
+    .setOrigin(.5, 1).setDepth(9100).setVisible(false);
   let perto = null;
+  const cam = cena.cameras.main;
 
   return {
+    alvos,
     atualizar(bloqueado) {
       perto = null;
       if (!bloqueado) {
+        const f = capitao.frente();
         let melhor = Infinity;
         for (const a of alvos) {
-          const dist = Phaser.Math.Distance.Between(capitao.x, capitao.y, a.x, a.y);
+          if (a.ativo === false) continue;
+          const dist = Math.min(Phaser.Math.Distance.Between(f.x, f.y, a.x, a.y), Phaser.Math.Distance.Between(capitao.x, capitao.y, a.x, a.y) + 4);
           if (dist < a.raio && dist < melhor) { melhor = dist; perto = a; }
         }
       }
       aviso.setVisible(!!perto);
-      if (perto) aviso.setText(`[E] ${perto.rotulo}`).setPosition(perto.x, perto.y - 40);
+      if (perto) {
+        // posição do alvo convertida para a tela (o aviso fica na câmera da interface)
+        const sx = (perto.x - cam.worldView.x) * cam.zoom, sy = (perto.y - (perto.altura ?? 26) - cam.worldView.y) * cam.zoom;
+        aviso.setText(`E  ${perto.rotulo}`).setPosition(sx, sy);
+      }
     },
     usar() { perto?.acao(); },
   };

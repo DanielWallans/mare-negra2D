@@ -1,0 +1,75 @@
+// Todo o texto do jogo fica aqui: fácil de revisar e mudar.
+
+export const PROLOGO = [
+  "Três noites atrás, a maré ficou preta.",
+  "Primeiro sumiram os peixes. Depois, os barcos.",
+  "Na quarta noite, um tentáculo do tamanho de um mastro partiu o seu navio, a Gaivota, ao meio.",
+  "Você foi o único que a água devolveu.",
+  "Agora você está em Sal Negro, um porto que já desistiu do mar...",
+  "...e a única luz acesa na rua é a da taverna Âncora Torta.",
+];
+
+export const EPILOGO = [
+  "O Kraken afunda devagar, e a água preta vai junto com ele.",
+  "Quando o sol nasce, a maré de Sal Negro está azul de novo.",
+  "Bartolomeu paga a recompensa e manda pintar o seu nome na parede da Âncora Torta.",
+  "Anne já anda procurando um navio novo para você.",
+  "E o velho Barbacinza jura, para quem quiser ouvir, que sempre soube.",
+];
+
+const T = "retrato-taverneiro", A = "retrato-anne", B = "retrato-barbacinza", N = "Narrador";
+
+export const FALAS = {
+  entrada: [
+    { quem: N, texto: "A Âncora Torta cheira a rum, a madeira molhada e a medo. Quase ninguém olha quando você entra." },
+  ],
+  taverneiroPrimeira: (nome) => [
+    { quem: "Bartolomeu", retrato: T, texto: `Mais um náufrago... Hm? Você é ${nome}, da Gaivota? Pensei que o mar tivesse te levado também.` },
+    { quem: "Bartolomeu", retrato: T, texto: "Senta, senta. Aqui ninguém pergunta nada, só bebe. Sobrou pouca gente com coragem de sair na rua." },
+  ],
+  taverneiroMenu: { quem: "Bartolomeu", retrato: T, texto: "O que vai ser, capitão?" },
+  taverneiroBoato: [
+    { quem: "Bartolomeu", retrato: T, texto: "A maré escureceu no mesmo dia em que o farol apagou. Desde então, o bicho fica lá na ponta do píer, esperando." },
+    { quem: "Bartolomeu", retrato: T, texto: "Coloquei uma recompensa no quadro. Cem moedas de ouro para quem mandar aquela coisa de volta para o fundo." },
+  ],
+  taverneiroTchau: [{ quem: "Bartolomeu", retrato: T, texto: "Volta inteiro, ouviu? Cliente morto não paga a conta." }],
+
+  anne: [
+    { quem: "Anne", retrato: A, texto: "Você é o capitão da Gaivota. Eu vi o navio afundar do farol. Sinto muito." },
+    { quem: "Anne", retrato: A, texto: "Eu sou navegadora. Passei a semana observando o bicho: ele não é rápido, mas acerta forte quando você fica parado." },
+    { quem: "Anne", retrato: A, texto: "Se a coisa apertar, se defenda. Ele erra muito mais quando você está com a guarda alta." },
+  ],
+  anneDepois: [{ quem: "Anne", retrato: A, texto: "Guarda alta, capitão. E se a vida estiver baixa, o rum do Bartolomeu é ruim, mas funciona." }],
+
+  barbacinza: [
+    { quem: "Barbacinza", retrato: B, texto: "Heh. Sentou perto do fogo, sentou perto de mim. Quer ouvir uma história de velho?" },
+    { quem: "Barbacinza", retrato: B, texto: "Quando eu era grumete, a maré também ficou preta. O Kraken subia toda noite, até alguém ter a coragem de chamá-lo." },
+    { quem: "Barbacinza", retrato: B, texto: "Na ponta do píer tem um sino velho. Toque, e ele vem. Não toque se não estiver pronto." },
+  ],
+  barbacinzaDepois: [{ quem: "Barbacinza", retrato: B, texto: "O sino, garoto. Na ponta do píer. E não esqueça: quem foge também vive para lutar outro dia." }],
+
+  quadro: [
+    { quem: N, texto: "PROCURA-SE: o Kraken da Maré Negra. Recompensa: 100 moedas de ouro. Falar com Bartolomeu." },
+    { quem: N, texto: "Embaixo, alguém rabiscou à faca: \"Ele odeia o sino.\"" },
+  ],
+  lareira: [{ quem: N, texto: "O fogo estala. Por um momento, o frio do mar sai dos seus ossos." }],
+  barril: [{ quem: N, texto: "Um barril com uma caveira pintada. Melhor não perguntar o que tem dentro." }],
+  estante: [{ quem: N, texto: "Garrafas de todas as cores. Metade está vazia, a outra metade não deveria estar cheia." }],
+
+  derrota: [
+    { quem: N, texto: "Você acorda num canto da taverna, encharcado e dolorido. Alguém te arrastou do píer." },
+    { quem: "Bartolomeu", retrato: T, texto: "Achei que você já era. Descanse um pouco, e da próxima vez, beba antes de ir." },
+  ],
+
+  caisEntrada: [{ quem: N, texto: "Lá fora, o mar é uma mancha de tinta. No fim do píer, perto do sino, a água borbulha." }],
+  caisNoite: [{ quem: N, texto: "A noite caiu. As lanternas do píer tremem, e a água borbulha mais forte." }],
+  bote: [{ quem: N, texto: "Um bote meio afundado. O nome pintado no casco já sumiu." }],
+  placa: [{ quem: N, texto: "\"Píer de Sal Negro. Proibido pescar depois do sino.\"" }],
+  sinoAntes: [
+    { quem: N, texto: "Um sino de bronze, verde de tão velho. A corda ainda está firme." },
+  ],
+  sinoPergunta: { quem: N, texto: "Tocar o sino?" },
+  sinoToca: [{ quem: N, texto: "DONG. DONG. DONG. O som vai longe, por cima da água preta..." }],
+  krakenSobe: [{ quem: N, texto: "A água ferve. Tentáculos sobem dos dois lados do píer. O Kraken da Maré Negra veio atender ao chamado!" }],
+  fugiu: [{ quem: N, texto: "Você corre pelo píer sem olhar para trás. Os tentáculos afundam devagar, esperando." }],
+};

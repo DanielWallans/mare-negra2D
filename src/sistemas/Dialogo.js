@@ -1,41 +1,59 @@
-import { COR, HEX, FONTE, MONO } from "../estilo.js";
+import { HEX, FONTE, painel } from "../estilo.js";
 
-// Caixa de diálogo fixa na tela: retrato à esquerda, nome, texto letra a letra.
-// falas: [{ quem, retrato?, texto }]. retrato é a chave de uma textura (opcional).
+// Caixa de diálogo: retrato, nome, texto letra a letra e escolhas.
+// falas: [{ quem, retrato?, texto, escolhas?: [{ texto, acao }] }]
 export function criarDialogo(cena) {
   const W = cena.scale.width, H = cena.scale.height;
-  const caixa = cena.add.container(0, 0).setScrollFactor(0).setDepth(9500).setVisible(false);
-  const fundo = cena.add.rectangle(W / 2, H - 92, W - 40, 150, COR.fundo, .92).setStrokeStyle(1, COR.ambar, .6);
-  const moldura = cena.add.rectangle(96, H - 92, 118, 118, COR.petroleo, 1).setStrokeStyle(1, COR.ambar, .5);
-  const retrato = cena.add.image(96, H - 92, "__DEFAULT").setVisible(false);
-  const nome = cena.add.text(170, H - 158, "", { fontFamily: FONTE, fontSize: "24px", color: HEX.ambar });
-  const corpo = cena.add.text(170, H - 126, "", { fontFamily: FONTE, fontSize: "21px", color: HEX.papel, wordWrap: { width: W - 230 }, lineSpacing: 4 });
-  const dica = cena.add.text(W - 40, H - 30, "E ▸", { fontFamily: MONO, fontSize: "13px", color: HEX.cinza }).setOrigin(1, .5);
-  caixa.add([fundo, moldura, retrato, nome, corpo, dica]);
+  const D = 9500;
+  const caixaY = H - 170;
+  const fundo = painel(cena, 24, caixaY, W - 48, 150, D);
+  const moldura = painel(cena, 40, caixaY + 15, 120, 120, D + 1);
+  const retrato = cena.add.image(100, caixaY + 75, "__DEFAULT").setDepth(D + 2).setVisible(false);
+  const nome = cena.add.text(180, caixaY + 16, "", { fontFamily: FONTE, fontSize: "22px", color: HEX.ambar, fontStyle: "bold" }).setDepth(D + 2);
+  const corpo = cena.add.text(180, caixaY + 46, "", { fontFamily: FONTE, fontSize: "19px", color: HEX.papel, wordWrap: { width: W - 240 }, lineSpacing: 6 }).setDepth(D + 2);
+  const dica = cena.add.text(W - 44, caixaY + 132, "E", { fontFamily: FONTE, fontSize: "16px", color: HEX.ambar }).setOrigin(1, 1).setDepth(D + 2);
+  cena.tweens.add({ targets: dica, y: dica.y - 4, duration: 400, yoyo: true, repeat: -1 });
+  const opcoes = [];
+  const tudo = [fundo, moldura, retrato, nome, corpo, dica];
+  const mostrar = (v) => { for (const o of tudo) o.setVisible(v); if (v) { moldura.setVisible(temRetrato); retrato.setVisible(temRetrato); } };
+  let temRetrato = false;
+  mostrar(false);
 
-  let fila = [], atual = "", mostrado = 0, aoFim = null, relogio = null;
+  let fila = [], falaAtual = null, atual = "", mostrado = 0, aoFim = null, relogio = null, escolha = 0;
+
+  function limparOpcoes() { opcoes.forEach((o) => o.destroy()); opcoes.length = 0; }
+
+  function desenharOpcoes() {
+    limparOpcoes();
+    const es = falaAtual.escolhas;
+    es.forEach((e, i) => {
+      const t = cena.add.text(W - 60, caixaY - 20 - (es.length - 1 - i) * 34, (i === escolha ? "> " : "  ") + e.texto,
+        { fontFamily: FONTE, fontSize: "19px", color: i === escolha ? HEX.ambar : HEX.papel, backgroundColor: "#2e1b10", padding: { x: 12, y: 5 } })
+        .setOrigin(1, 1).setDepth(D + 3).setInteractive({ useHandCursor: true });
+      t.on("pointerover", () => { escolha = i; desenharOpcoes(); });
+      t.on("pointerdown", () => { escolha = i; d.avancar(); });
+      opcoes.push(t);
+    });
+  }
 
   function mostrarFala() {
-    const f = fila.shift();
-    nome.setText(f.quem);
-    atual = f.texto;
+    falaAtual = fila.shift();
+    nome.setText(falaAtual.quem);
+    atual = falaAtual.texto;
     mostrado = 0;
+    escolha = 0;
     corpo.setText("");
-    const comRetrato = !!(f.retrato && cena.textures.exists(f.retrato));
-    if (comRetrato) {
-      retrato.setTexture(f.retrato).setVisible(true);
-      const esc = 112 / Math.max(retrato.width, retrato.height);
-      retrato.setScale(esc);
-    } else retrato.setVisible(false);
-    // sem retrato (o Narrador), o texto ocupa a caixa toda
-    moldura.setVisible(comRetrato);
-    const x = comRetrato ? 170 : 44;
+    limparOpcoes();
+    temRetrato = !!(falaAtual.retrato && cena.textures.exists(falaAtual.retrato));
+    if (temRetrato) retrato.setTexture(falaAtual.retrato).setScale(2.25);
+    mostrar(true);
+    const x = temRetrato ? 180 : 52;
     nome.setX(x);
-    corpo.setX(x).setWordWrapWidth(W - x - 60);
+    corpo.setX(x).setWordWrapWidth(W - x - 70);
     relogio?.remove();
     relogio = cena.time.addEvent({
-      delay: 22, repeat: atual.length - 1,
-      callback: () => { mostrado++; corpo.setText(atual.slice(0, mostrado)); },
+      delay: 18, repeat: atual.length - 1,
+      callback: () => { mostrado++; corpo.setText(atual.slice(0, mostrado)); if (mostrado === atual.length && falaAtual.escolhas) desenharOpcoes(); },
     });
   }
 
@@ -45,20 +63,31 @@ export function criarDialogo(cena) {
       fila = [...falas];
       aoFim = fim ?? null;
       d.aberto = true;
-      caixa.setVisible(true);
       mostrarFala();
+    },
+    mover(dir) {
+      if (!d.aberto || !falaAtual?.escolhas || !opcoes.length) return;
+      escolha = (escolha + dir + falaAtual.escolhas.length) % falaAtual.escolhas.length;
+      desenharOpcoes();
     },
     avancar() {
       if (!d.aberto) return;
-      if (mostrado < atual.length) {             // primeiro toque completa a frase
+      if (mostrado < atual.length) {
         relogio?.remove();
         mostrado = atual.length;
         corpo.setText(atual);
+        if (falaAtual.escolhas) desenharOpcoes();
         return;
+      }
+      if (falaAtual.escolhas) {
+        const e = falaAtual.escolhas[escolha];
+        limparOpcoes();
+        const resposta = e.acao?.();
+        if (Array.isArray(resposta) && resposta.length) { fila = [...resposta, ...fila]; return mostrarFala(); }
       }
       if (fila.length) return mostrarFala();
       d.aberto = false;
-      caixa.setVisible(false);
+      mostrar(false);
       const f = aoFim; aoFim = null;
       f?.();
     },

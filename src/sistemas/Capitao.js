@@ -1,52 +1,61 @@
 import Phaser from "phaser";
-import { COR } from "../estilo.js";
 
-const VELOCIDADE = 160;
+const VELOCIDADE = 72; // pixels do mundo por segundo
 
-// Placeholder até a arte chegar: um capitão visto de cima (casaco, chapéu, sombra).
-function texturaPlaceholder(cena) {
-  if (cena.textures.exists("capitao")) return;
-  const g = cena.make.graphics({ add: false });
-  g.fillStyle(0x000000, .45).fillEllipse(24, 58, 34, 12);       // sombra
-  g.fillStyle(0x1a1410).fillRoundedRect(10, 22, 28, 34, 8);     // casaco
-  g.fillStyle(COR.ambar).fillRect(22, 26, 4, 26);               // botões
-  g.fillStyle(0xc9a27a).fillCircle(24, 18, 9);                  // rosto
-  g.fillStyle(0x0c0a08).fillEllipse(24, 11, 30, 10);            // aba do chapéu
-  g.fillStyle(0x0c0a08).fillRoundedRect(16, 2, 16, 10, 3);      // copa
-  g.generateTexture("capitao", 48, 64);
-  g.destroy();
-}
-
-export function criarCapitao(cena, x, y) {
-  texturaPlaceholder(cena);
-  const chave = cena.textures.exists("arte-capitao") ? "arte-capitao" : "capitao";
-  const s = cena.physics.add.sprite(x, y, chave).setOrigin(.5, .9);
-  if (chave === "arte-capitao") s.setDisplaySize(56, 74);
-  // o corpo físico fica só nos pés, para ele poder passar "na frente" das coisas
-  s.body.setSize(s.width * .55, s.height * .18).setOffset(s.width * .225, s.height * .74);
+export function criarCapitao(cena, x, y, chave = "capitao") {
+  const s = cena.physics.add.sprite(x, y, chave, 0).setOrigin(.5, 1);
+  s.body.setSize(10, 5).setOffset(3, 19);
   s.setCollideWorldBounds(true);
-  s.setDepth(y);
+  s.direcao = "baixo";
+  s.play(`${chave}-parado-baixo`);
 
-  let passo = 0;
   s.atualizar = (teclas, bloqueado) => {
     let vx = 0, vy = 0;
     if (!bloqueado) {
-      if (teclas.A.isDown) vx -= 1;
-      if (teclas.D.isDown) vx += 1;
-      if (teclas.W.isDown) vy -= 1;
-      if (teclas.S.isDown) vy += 1;
+      if (teclas.A.isDown || teclas.ESQ?.isDown) vx -= 1;
+      if (teclas.D.isDown || teclas.DIR?.isDown) vx += 1;
+      if (teclas.W.isDown || teclas.CIMA?.isDown) vy -= 1;
+      if (teclas.S.isDown || teclas.BAIXO?.isDown) vy += 1;
     }
-    const v = new Phaser.Math.Vector2(vx, vy).normalize().scale(VELOCIDADE);
+    const v = new Phaser.Math.Vector2(vx, vy).normalize().scale(VELOCIDADE * (teclas.SHIFT?.isDown ? 1.6 : 1));
     s.setVelocity(v.x, v.y);
-    if (vx) s.setFlipX(vx < 0);
-    const andando = vx || vy;
-    passo = andando ? passo + cena.game.loop.delta * .012 : 0;
-    s.setAngle(andando ? Math.sin(passo) * 4 : 0);
+    if (vx || vy) {
+      s.direcao = Math.abs(vx) > 0 && !vy ? "lado" : vy < 0 ? "cima" : vy > 0 ? "baixo" : "lado";
+      if (vx && vy) s.direcao = "lado";
+      if (vx) s.setFlipX(vx < 0);
+      else s.setFlipX(false);
+      s.play(`${chave}-andar-${s.direcao}`, true);
+      s.anims.timeScale = teclas.SHIFT?.isDown ? 1.6 : 1;
+    } else {
+      s.play(`${chave}-parado-${s.direcao}`, true);
+    }
     s.setDepth(s.y);
+  };
+  // ponto à frente do capitão (para interagir com o que ele olha)
+  s.frente = () => {
+    const d = { baixo: [0, 8], cima: [0, -14], lado: [s.flipX ? -10 : 10, -4] }[s.direcao];
+    return { x: s.x + d[0], y: s.y + d[1] };
   };
   return s;
 }
 
+export function criarNpc(cena, chave, x, y, solidos) {
+  const n = cena.add.sprite(x, y, chave, 0).setOrigin(.5, 1).setDepth(y);
+  n.play(`${chave}-parado-baixo`);
+  if (solidos) solidos.add(cena.add.zone(x, y - 3, 12, 6));
+  // respira: sobe e desce 1 pixel
+  cena.tweens.add({ targets: n, scaleY: 1.04, duration: 900 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+  n.olharPara = (alvo) => {
+    const dx = alvo.x - n.x, dy = alvo.y - n.y;
+    if (Math.abs(dx) > Math.abs(dy)) { n.play(`${chave}-parado-lado`); n.setFlipX(dx < 0); }
+    else { n.play(`${chave}-parado-${dy < 0 ? "cima" : "baixo"}`); n.setFlipX(false); }
+  };
+  return n;
+}
+
 export function criarTeclas(cena) {
-  return cena.input.keyboard.addKeys("W,A,S,D,E,SPACE");
+  return cena.input.keyboard.addKeys({
+    W: "W", A: "A", S: "S", D: "D", E: "E", SPACE: "SPACE", SHIFT: "SHIFT", ESC: "ESC",
+    CIMA: "UP", BAIXO: "DOWN", ESQ: "LEFT", DIR: "RIGHT", ENTER: "ENTER",
+  });
 }

@@ -1,6 +1,9 @@
 import Phaser from "phaser";
-import { COR, HEX, MONO, texto } from "../estilo.js";
+import { HEX, FONTE, painel } from "../estilo.js";
 import { novoCapitao } from "../regras.js";
+import { gerarArte } from "../arte/index.js";
+import { criarDado } from "../sistemas/Dado3D.js";
+import { apagarSave } from "../sistemas/Save.js";
 
 // Trecho real da Forja (o jogo de texto em Java), na luta do Kraken.
 const ANTES = [
@@ -18,43 +21,49 @@ export default class AntesDepois extends Phaser.Scene {
   constructor() { super("AntesDepois"); }
 
   create() {
+    gerarArte(this);
     const W = this.scale.width, H = this.scale.height;
-    this.cameras.main.fadeIn(700, 0, 0, 0);
-    texto(this, W / 2, 50, "Antes e depois", 44, HEX.ambar).setOrigin(.5);
+    this.cameras.main.setBackgroundColor("#0b0f14").fadeIn(700, 0, 0, 0);
+    this.add.text(W / 2, 46, "Antes e depois", { fontFamily: FONTE, fontSize: "44px", color: HEX.ambar, stroke: "#1c120c", strokeThickness: 8 }).setOrigin(.5);
 
     // antes: o terminal
-    this.add.rectangle(W / 4, H / 2 + 30, 420, 330, 0x0c0c0c).setStrokeStyle(1, 0x333333);
-    texto(this, W / 4, 92, "Antes: a Forja, em Java", 20, HEX.cinza).setOrigin(.5);
-    this.add.text(W / 4 - 196, 160, ANTES.join("\n"), { fontFamily: MONO, fontSize: "12px", color: "#c8c8c8", lineSpacing: 6, wordWrap: { width: 392 } });
+    const bx = 40, by = 120, bw = 420, bh = 320;
+    this.add.text(bx + bw / 2, by - 20, "Antes: a Forja, em Java", { fontFamily: FONTE, fontSize: "20px", color: HEX.cinza }).setOrigin(.5);
+    this.add.rectangle(bx + bw / 2, by + bh / 2, bw, bh, 0x0c0c0c).setStrokeStyle(2, 0x333333);
+    this.add.text(bx + 16, by + 18, ANTES.join("\n"), { fontFamily: "Consolas, monospace", fontSize: "13px", color: "#c8c8c8", lineSpacing: 7, wordWrap: { width: bw - 32 } });
 
-    // depois: a cena nova
-    texto(this, (W * 3) / 4, 92, "Depois: a Maré Negra 2D", 20, HEX.cinza).setOrigin(.5);
-    if (this.textures.exists("fundo-cais")) {
-      // a ponta do píer, recortada, com os tentáculos e o capitão por cima
-      const cx = (W * 3) / 4, cy = H / 2 + 30;
-      const cais = this.add.image(cx, cy, "fundo-cais").setScale(.62);
-      const mascara = this.make.graphics({ add: false }).fillRect(cx - 210, cy - 165, 420, 330);
-      cais.setMask(mascara.createGeometryMask());
-      cais.setY(cy + 70);
-      if (this.textures.exists("kraken")) {
-        for (const [dx, dy, s] of [[-140, -40, .16], [150, -80, .14], [110, 70, .12], [-120, 90, .1]]) {
-          this.add.image(cx + dx, cy + dy, "kraken").setScale(s).setFlipX(dx > 0).setMask(mascara.createGeometryMask());
-        }
-      }
-      if (this.textures.exists("capitao")) this.add.image(cx, cy + 40, "capitao").setScale(1.4);
-      this.add.rectangle(cx, cy, 420, 330).setStrokeStyle(1, COR.ambar, .5);
-    } else {
-      this.add.rectangle((W * 3) / 4, H / 2 + 30, 420, 330, COR.petroleo).setStrokeStyle(1, COR.ambar, .5);
-      texto(this, (W * 3) / 4, H / 2 + 30, "O Kraken caiu.", 28, HEX.papel).setOrigin(.5);
-    }
+    // depois: a mesma luta, em pixel
+    const ax = W - 40 - bw;
+    this.add.text(ax + bw / 2, by - 20, "Depois: Maré Negra 2D", { fontFamily: FONTE, fontSize: "20px", color: HEX.cinza }).setOrigin(.5);
+    const g = this.add.graphics();
+    [0x0b1020, 0x121a34, 0x1d2a4b].forEach((c, i) => g.fillStyle(c).fillRect(ax, by + i * 40, bw, 40));
+    [0x0f2f42, 0x16435c, 0x1f5a77].forEach((c, i) => g.fillStyle(c).fillRect(ax, by + 120 + i * 67, bw, 67));
+    g.fillStyle(0xefe6d2).fillCircle(ax + 60, by + 44, 18);
+    g.fillStyle(0x0b1020).fillCircle(ax + 68, by + 38, 15);
+    const k = this.add.image(ax + bw / 2 + 70, by + 140, "kraken").setScale(2);
+    this.tweens.add({ targets: k, y: k.y + 8, duration: 1500, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    g.fillStyle(0x4a2c19).fillRect(ax, by + bh - 60, 200, 60);
+    g.fillStyle(0x8d5c37).fillRect(ax, by + bh - 60, 200, 3);
+    this.add.sprite(ax + 90, by + bh - 20, "capitao", 3).setScale(4).setOrigin(.5, 1);
+    const dado = criarDado(this, ax + bw / 2 + 20, by + 220, { tipo: 20, raio: 34, depth: 5 });
+    const girar = () => dado.rolar(Phaser.Math.Between(1, 20), 1100).then(() => this.time.delayedCall(1500, girar));
+    girar();
+    this.add.rectangle(ax + bw / 2, by + bh / 2, bw, bh).setStrokeStyle(3, 0xa87245);
 
-    const c = this.registry.get("cap");
-    texto(this, W / 2, H - 52, `${c.nome}: ouro ${c.ouro}. No baú: ${c.bau.join(", ") || "nada"}.`, 18, HEX.papel).setOrigin(.5);
+    const c = this.registry.get("cap") ?? novoCapitao("");
+    this.add.text(W / 2, H - 66, `${c.nome}: ouro ${c.ouro}.  No baú: ${c.bau.join(", ") || "nada"}.`, { fontFamily: FONTE, fontSize: "19px", color: HEX.papel }).setOrigin(.5);
 
-    const b = texto(this, W / 2, H - 20, "[ Jogar de novo ]", 22, HEX.ambar).setOrigin(.5).setInteractive({ useHandCursor: true });
-    b.on("pointerdown", () => {
+    painel(this, W / 2 - 120, H - 44, 240, 34, 1);
+    const b = this.add.text(W / 2, H - 27, "Jogar de novo", { fontFamily: FONTE, fontSize: "20px", color: HEX.ambar }).setOrigin(.5).setDepth(2).setInteractive({ useHandCursor: true });
+    const denovo = () => {
+      apagarSave();
       this.registry.set("cap", novoCapitao(c.nome));
-      this.scene.start("Taverna");
-    });
+      this.registry.set("relogio", 0);
+      this.registry.set("flags", {});
+      this.scene.start("Titulo");
+    };
+    b.on("pointerdown", denovo);
+    this.input.keyboard.on("keydown-ENTER", denovo);
+    this.input.keyboard.on("keydown-E", denovo);
   }
 }

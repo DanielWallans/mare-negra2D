@@ -1,168 +1,202 @@
 import Phaser from "phaser";
-import { COR } from "../estilo.js";
-import { criarCapitao, criarTeclas } from "../sistemas/Capitao.js";
-import { criarHud } from "../sistemas/Hud.js";
-import { criarDialogo } from "../sistemas/Dialogo.js";
+import CenaMundo from "./CenaMundo.js";
+import { TILE, T } from "../arte/tiles.js";
+import { criarMapa, objeto } from "../sistemas/Mapa.js";
+import { criarCapitao } from "../sistemas/Capitao.js";
 import { criarInteracoes } from "../sistemas/Interacoes.js";
-import { vinheta, luz } from "../sistemas/Clima.js";
-import { criarArea, prenderNaArea } from "../sistemas/Area.js";
+import { ehNoite } from "../sistemas/DiaNoite.js";
+import { FALAS } from "../historia.js";
 
-const W = 1200, H = 1400;
-const PIER_X = 480, PIER_W = 240, PIER_TOPO = 150, DOCA_Y = 1150;
-const PONTA_Y = 300;   // passou daqui, o Kraken sobe
-
-// Com a arte pintada (fundo-cais.webp, 864x1152), em coordenadas da imagem.
-const ARTE = {
-  k: 1.4,
-  chao: [[345, 520], [500, 520], [540, 700], [565, 905], [850, 915], [850, 1120], [160, 1120], [160, 960], [295, 905], [320, 700]],
-  obstaculos: [[765, 995, 60], [722, 930, 35], [175, 895, 30]],
-  ponta: 580,
-  kraken: [425, 470],
-  inicio: [430, 1010],
-  volta: [200, 975],
-  lanternas: [[345, 455], [545, 537], [775, 810], [145, 775], [335, 265], [488, 268]],
-};
-
-// água: tudo que não é píer nem doca
-const AGUA = [
-  [PIER_X / 2, DOCA_Y / 2, PIER_X, DOCA_Y],
-  [PIER_X + PIER_W + (W - PIER_X - PIER_W) / 2, DOCA_Y / 2, W - PIER_X - PIER_W, DOCA_Y],
-  [PIER_X + PIER_W / 2, PIER_TOPO / 2, PIER_W, PIER_TOPO],
+// ~ água, i píer, I ponta do píer, P pedra do cais, a areia, T telhado, F/J fachada, D porta
+const MAPA = [
+  "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+  "~~~~~~~~~~~~~~~IIIIIIIIII~~~~~",
+  "~~~~~~~~~~~~~~~iiiiiiiiii~~~~~",
+  "~~~~~~~~~~~~~~~iiiiiiiiii~~~~~",
+  "~~~~~~~~~~~~~~~iiiiiiiiii~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "~~~~~~~~~~~~~~~~~~iiii~~~~~~~~",
+  "oooooooooooooooooaiiiiaooooooo",
+  "aPPPPPPPPPPPPPPPPPPPPPPPPPPPPa",
+  "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+  "PPTTTTTTTTTTTPPPPPPPPPPPPPPPPP",
+  "PPTTTTTTTTTTTPPPPPPPPPPPPPPPPP",
+  "PPTTTTTTTTTTTPPPPPPPPPPPPPPPPP",
+  "PPFJFFJFFFJFFPPPPPPPPPPPPPPPPP",
+  "PPFFFFDFFFFFFPPPPPPPPPPPPPPPPP",
+  "PPPPPPsPPPPPPPPPPPPPPPPPPPPPPP",
+  "aPPPPPPPPPPPPPPPPPPPPPPPPPPPPa",
+  "aaaPPPPPPPPPPPPPPPPPPPPPPPPaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 ];
+const LEGENDA = {
+  "~": [TILE.AGUA_A, TILE.AGUA_B], o: TILE.AGUA_BORDA, i: TILE.PIER, I: TILE.PIER_PONTA, P: TILE.PEDRA, a: TILE.AREIA,
+  T: TILE.TELHADO, F: TILE.FACHADA, J: TILE.FACHADA_JANELA, D: TILE.PORTA, s: TILE.SOLEIRA,
+};
+const PORTA = { x: 6.5 * T, y: 25 * T };
+const SINO = { x: 20 * T, y: 1.6 * T };
 
-export default class Cais extends Phaser.Scene {
+export default class Cais extends CenaMundo {
   constructor() { super("Cais"); }
 
-  create() {
+  create(dados = {}) {
+    this.prepararMundo({ interior: false });
     this.lutaAberta = false;
-    this.arte = this.textures.exists("fundo-cais");
-    const K = ARTE.k;
-    this.mundo = this.arte ? { w: 864 * K, h: 1152 * K } : { w: W, h: H };
-    this.ponta = this.arte ? ARTE.ponta * K : PONTA_Y;
-    this.centroPonta = this.arte ? [ARTE.kraken[0] * K, ARTE.kraken[1] * K] : [PIER_X + PIER_W / 2, PONTA_Y];
-    const inicio = this.arte ? [ARTE.inicio[0] * K, ARTE.inicio[1] * K] : [W / 2, H - 160];
-    const volta = this.arte ? [ARTE.volta[0] * K, ARTE.volta[1] * K] : [W / 2, H - 70];
+    const { largura, altura, camada, mapa } = criarMapa(this, MAPA, LEGENDA);
+    this.mapaTiles = mapa;
+    this.animarAgua(camada);
 
-    this.physics.world.setBounds(0, 0, this.mundo.w, this.mundo.h - (this.arte ? 0 : 40));
-    this.desenharFundo();
+    this.montarCenario();
 
+    const inicio = dados.fugiu ? [20 * T, 9 * T] : [PORTA.x, PORTA.y + 14];
     this.capitao = criarCapitao(this, ...inicio);
-    if (this.arte) {
-      this.area = criarArea(ARTE.chao, ARTE.obstaculos, K);
-      this.capitao.setScale(1.4);
-    } else {
-      const agua = this.physics.add.staticGroup();
-      for (const [x, y, w, h] of AGUA) agua.add(this.add.zone(x, y, w, h));
-      this.physics.add.collider(this.capitao, agua);
-    }
-    this.cameras.main.setBounds(0, 0, this.mundo.w, this.mundo.h).startFollow(this.capitao, true, .1, .1);
-    this.cameras.main.fadeIn(600, 0, 0, 0);
+    this.capitao.direcao = dados.fugiu ? "baixo" : "baixo";
+    this.physics.add.collider(this.capitao, camada);
+    this.seguir(this.capitao, largura, altura);
 
-    this.teclas = criarTeclas(this);
-    this.hud = criarHud(this);
-    this.dialogo = criarDialogo(this);
-    this.interacoes = criarInteracoes(this, this.capitao, [{
-      x: volta[0], y: volta[1], raio: 100, rotulo: "Voltar para a taverna",
-      acao: () => this.irPara("Taverna", { daPorta: true }),
-    }]);
-    vinheta(this, .92);
-
-    this.dialogo.abrir([{ quem: "Narrador", texto: "O cais está vazio. Só as lanternas e o barulho da água batendo na madeira. Lá na ponta, a névoa é mais grossa." }]);
-
-    // a luta avisa quando o capitão foge: ele recua pelo píer
+    this.criarAlvos();
     this.events.off("resume");
-    this.events.on("resume", (_s, dados) => {
-      if (dados?.fugiu) {
-        this.capitao.setPosition(this.centroPonta[0], this.ponta + 260);
-        this.capitao.posAnterior = null;
-        this.dialogo.abrir([{ quem: "Narrador", texto: "Você corre pelo píer sem olhar para trás. A água ainda borbulha lá na ponta." }],
-          () => { this.lutaAberta = false; });
-        this.hud.atualizar(this.registry.get("cap"));
-      }
+    this.events.on("resume", (_s, d) => this.voltouDaLuta(d));
+
+    const f = this.registry.get("flags") ?? {};
+    if (dados.fugiu) this.dialogo.abrir(FALAS.fugiu);
+    else if (!f.cais) { f.cais = true; this.registry.set("flags", f); this.dialogo.abrir(FALAS.caisEntrada); }
+    else if (ehNoite(this.registry) && !f.caisNoite) { f.caisNoite = true; this.dialogo.abrir(FALAS.caisNoite); }
+  }
+
+  animarAgua(camada) {
+    // troca os dois quadros da água para ela "mexer"
+    this.time.addEvent({ delay: 700, loop: true, callback: () => {
+      camada.forEachTile((t) => {
+        if (t.index === TILE.AGUA_A) t.index = TILE.AGUA_B;
+        else if (t.index === TILE.AGUA_B) t.index = TILE.AGUA_A;
+      });
+    } });
+  }
+
+  montarCenario() {
+    const s = this.solidos;
+    const luz = (x, y, r) => this.diaNoite.luz(x, y, r);
+
+    // chaminé com fumaça
+    this.add.image(4 * T, 21.4 * T, "obj-chamine").setOrigin(.5, 1).setDepth(21 * T);
+    this.time.addEvent({ delay: 450, loop: true, callback: () => {
+      const f = this.add.circle(4 * T + Phaser.Math.Between(-2, 2), 19.9 * T, 3, 0xd6d0c6, .5).setDepth(30 * T);
+      this.tweens.add({ targets: f, y: f.y - 40, x: f.x + 14, scale: 2.6, alpha: 0, duration: 2600, onComplete: () => f.destroy() });
+    } });
+
+    // janelas acesas da taverna e a placa na porta
+    for (const x of [3.5, 6.5, 10.5]) luz(x * T, 23.4 * T, 22);
+    objeto(this, s, "placa", 9 * T, 25.9 * T, { base: [6, 4] });
+    luz(PORTA.x, 24.6 * T, 34);
+
+    // lanternas ao longo do cais e do píer
+    for (const [x, y] of [[4, 27.6], [13.5, 27.6], [26, 20.4], [17.6, 18], [22.4, 18], [17.6, 12], [22.4, 12], [17.6, 6], [22.4, 6], [15.6, 4.6], [24.4, 4.6]]) {
+      objeto(this, s, "lanterna", x * T, y * T, { base: [4, 3] });
+      luz(x * T, y * T - 26, 58);
+    }
+    // postes de amarração na beira do píer
+    for (const y of [9, 15]) { objeto(this, s, "poste", 18.2 * T, y * T, { base: [6, 4] }); objeto(this, s, "poste", 21.8 * T, y * T, { base: [6, 4] }); }
+
+    // caixas, barris, redes e cordas no cais
+    objeto(this, s, "caixa", 15 * T, 20 * T); objeto(this, s, "caixa", 16 * T, 20 * T); objeto(this, s, "caixa", 15.5 * T, 19.2 * T, { base: false });
+    objeto(this, s, "barril", 25 * T, 22 * T); objeto(this, s, "barril", 26 * T, 22.4 * T); objeto(this, s, "barrilCaveira", 1.2 * T, 27 * T);
+    this.add.image(24 * T, 26 * T, "obj-rede").setDepth(-40);
+    objeto(this, null, "corda", 20 * T, 19.5 * T, { base: false, depth: -30 });
+    objeto(this, null, "corda", 16.4 * T, 3.4 * T, { base: false, depth: -30 });
+    objeto(this, s, "caixa", 23.6 * T, 2.8 * T);
+
+    // botes balançando na água
+    this.botes = [[10, 12], [26, 9], [7, 6]].map(([x, y]) => {
+      const b = this.add.image(x * T, y * T, "obj-bote").setDepth(-20);
+      this.tweens.add({ targets: b, y: b.y + 2, angle: 3, duration: 1800 + x * 50, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      return b;
     });
+
+    // o sino na ponta do píer
+    this.add.image(SINO.x - 10, SINO.y + 12, "obj-poste").setOrigin(.5, 1).setDepth(SINO.y + 12);
+    this.add.image(SINO.x + 10, SINO.y + 12, "obj-poste").setOrigin(.5, 1).setDepth(SINO.y + 12);
+    this.add.rectangle(SINO.x, SINO.y - 7, 24, 3, 0x2e1b10).setDepth(SINO.y + 13);
+    this.sino = this.add.image(SINO.x, SINO.y - 5, "obj-sino").setOrigin(.5, 0).setDepth(SINO.y + 14);
+    s.add(this.add.zone(SINO.x, SINO.y + 9, 26, 6));
+    luz(SINO.x, SINO.y, 30);
+
+    // bolhas na água perto da ponta (o Kraken está lá embaixo)
+    this.time.addEvent({ delay: 380, loop: true, callback: () => {
+      const x = SINO.x + Phaser.Math.Between(-110, 110), y = Phaser.Math.Between(4, 70);
+      const dentroPier = x > 15 * T && x < 25 * T && y < 5 * T;
+      if (dentroPier) return;
+      const b = this.add.circle(x, y, 1.5, 0xa9d6e5, .8).setDepth(-15);
+      this.tweens.add({ targets: b, scale: 2.5, alpha: 0, duration: 900, onComplete: () => b.destroy() });
+    } });
   }
 
-  irPara(cena, dados) {
-    this.saindo = true;
-    this.cameras.main.fadeOut(500, 0, 0, 0);
-    this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start(cena, dados));
+  criarAlvos() {
+    this.interacoes = criarInteracoes(this, this.capitao, [
+      { x: PORTA.x, y: PORTA.y + 6, raio: 20, rotulo: "Entrar na Âncora Torta", acao: () => this.irPara("Taverna", {}) },
+      { x: SINO.x, y: SINO.y + 14, raio: 22, rotulo: "Tocar o sino", altura: 30, acao: () => this.perguntarSino() },
+      { x: 9 * T, y: 26.2 * T, raio: 14, rotulo: "Ler a placa", acao: () => this.dialogo.abrir(FALAS.placa) },
+      { x: 18 * T, y: 13 * T, raio: 24, rotulo: "Olhar o bote", acao: () => this.dialogo.abrir(FALAS.bote) },
+    ]);
   }
 
-  desenharFundo() {
-    if (this.arte) {
-      this.add.image(0, 0, "fundo-cais").setOrigin(0).setDisplaySize(this.mundo.w, this.mundo.h).setDepth(-10);
-      for (const [x, y] of ARTE.lanternas) luz(this, x * ARTE.k, y * ARTE.k, 120, COR.ambar, .22);
-      for (let i = 0; i < 6; i++) {
-        const n = this.add.ellipse(Phaser.Math.Between(150, 1050), Phaser.Math.Between(300, 760), 380, 110, 0x9fb7b5, .06).setDepth(7500);
-        this.tweens.add({ targets: n, x: n.x + Phaser.Math.Between(-120, 120), duration: Phaser.Math.Between(5000, 9000), yoyo: true, repeat: -1, ease: "Sine.inOut" });
-      }
-      return;
-    } else {
-      const g = this.add.graphics().setDepth(-10);
-      g.fillStyle(0x061214).fillRect(0, 0, W, H);
-      g.fillStyle(0x0a1d20);
-      for (let i = 0; i < 60; i++) g.fillRect(Phaser.Math.Between(0, W), Phaser.Math.Between(0, DOCA_Y), Phaser.Math.Between(30, 120), 2);
-      for (let y = PIER_TOPO; y < H; y += 34) g.fillStyle(y % 68 ? COR.madeira : 0x24180f).fillRect(PIER_X, y, PIER_W, 32);
-      for (let y = DOCA_Y; y < H; y += 34) g.fillStyle(y % 68 ? COR.madeira : 0x24180f).fillRect(0, y, W, 32);
-      g.fillStyle(0x3a2616).fillRect(W / 2 - 80, H - 40, 160, 40);   // porta da taverna
-    }
-    // ondinhas que se mexem sobre a água
-    for (let i = 0; i < 26; i++) {
-      const x = Phaser.Math.Between(20, W - 20), y = Phaser.Math.Between(20, DOCA_Y - 20);
-      if (x > PIER_X - 10 && x < PIER_X + PIER_W + 10) continue;
-      const o = this.add.rectangle(x, y, Phaser.Math.Between(40, 110), 2, COR.petroleoClaro, .6).setDepth(-5);
-      this.tweens.add({ targets: o, x: x + 30, alpha: .15, duration: Phaser.Math.Between(1800, 3200), yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    }
-    // lanternas ao longo do píer
-    for (let y = 400; y < DOCA_Y; y += 260) {
-      luz(this, PIER_X - 6, y, 130, COR.ambar, .2);
-      luz(this, PIER_X + PIER_W + 6, y + 130, 130, COR.ambar, .2);
-    }
-    // névoa na ponta
-    for (let i = 0; i < 6; i++) {
-      const n = this.add.ellipse(Phaser.Math.Between(300, 900), Phaser.Math.Between(60, 300), 380, 110, 0x9fb7b5, .07).setDepth(7500);
-      this.tweens.add({ targets: n, x: n.x + Phaser.Math.Between(-120, 120), duration: Phaser.Math.Between(5000, 9000), yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    }
+  perguntarSino() {
+    this.dialogo.abrir([...FALAS.sinoAntes, {
+      ...FALAS.sinoPergunta,
+      escolhas: [
+        { texto: "Tocar", acao: () => { this.time.delayedCall(10, () => this.despertarKraken()); return []; } },
+        { texto: "Ainda não", acao: () => [] },
+      ],
+    }]);
   }
 
   despertarKraken() {
+    if (this.lutaAberta) return;
     this.lutaAberta = true;
     this.capitao.setVelocity(0, 0);
-    this.cameras.main.shake(700, .012);
-    // tentáculos sobem da água em volta da ponta
-    const [cx, cy] = this.centroPonta;
-    if (!this.tentaculos) {
-      this.tentaculos = [[-230, 120], [240, 60], [-170, -60], [200, 220], [0, -130]].map(([dx, dy], i) => {
-        const t = this.textures.exists("kraken")
-          ? this.add.image(cx + dx, cy + dy, "kraken").setScale(.16).setFlipX(dx > 0)
-          : this.add.ellipse(cx + dx, cy + dy, 46, 150, 0x2a3f3a).setStrokeStyle(3, 0x0b1513);
-        t.setDepth(cy + dy + 2000).setAlpha(0).setScale(t.scaleX * .4);
-        this.tweens.add({ targets: t, alpha: 1, scale: t.scaleX * 2.5, duration: 900, delay: i * 150, ease: "Back.out" });
-        this.tweens.add({ targets: t, angle: { from: -6, to: 6 }, duration: 900 + i * 120, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-        return t;
-      });
-    }
-    this.time.delayedCall(900, () => {
-      this.dialogo.abrir([
-        { quem: "Narrador", texto: "As águas borbulham... tentáculos emergem do mar!" },
-        { quem: "Narrador", texto: "O KRAKEN DA DIVISÃO INTEIRA aparece. Sua pistola treme na mão." },
-      ], () => {
+    this.tweens.add({ targets: this.sino, angle: { from: -25, to: 25 }, duration: 160, yoyo: true, repeat: 5 });
+    this.dialogo.abrir(FALAS.sinoToca, () => {
+      this.cameras.main.shake(1400, .006);
+      if (!this.tentaculos) {
+        this.tentaculos = [[-5.5, 1], [5.5, 0], [-6.5, 4], [6.2, 4.5], [-2, -1.6], [2.5, -1.4]].map(([dx, dy], i) => {
+          const t = this.add.sprite(SINO.x + dx * T, (2 + dy) * T + 44, "tentaculo").setOrigin(.5, 1).setDepth(-10 + i).setScale(1, 0);
+          t.play({ key: "tentaculo", startFrame: i % 3 });
+          if (dx > 0) t.setFlipX(true);
+          this.tweens.add({ targets: t, scaleY: 1.3, duration: 700, delay: i * 140, ease: "Back.out" });
+          return t;
+        });
+      }
+      this.time.delayedCall(1600, () => this.dialogo.abrir(FALAS.krakenSobe, () => {
+        this.cameras.main.flash(300, 120, 60, 140);
         this.scene.pause();
         this.scene.launch("Luta");
-      });
+      }));
     });
   }
 
-  update() {
-    if (this.saindo) return this.capitao.setVelocity(0, 0);
-    const bloqueado = this.dialogo.aberto || this.lutaAberta;
-    this.capitao.atualizar(this.teclas, bloqueado);
-    if (this.area) prenderNaArea(this.capitao, this.area);
-    this.interacoes.atualizar(bloqueado);
-    const e = Phaser.Input.Keyboard.JustDown(this.teclas.E);
-    const espaco = Phaser.Input.Keyboard.JustDown(this.teclas.SPACE);
-    if (this.dialogo.aberto && (e || espaco)) this.dialogo.avancar();
-    else if (!bloqueado && e) this.interacoes.usar();
-    if (!this.lutaAberta && this.capitao.y < this.ponta) this.despertarKraken();
+  get bloqueado() { return super.bloqueado || this.lutaAberta; }
+
+  voltouDaLuta(d) {
+    if (!d?.fugiu) return;
+    this.capitao.setPosition(20 * T, 10 * T);
+    this.capitao.direcao = "baixo";
+    this.hud.atualizar();
+    this.tentaculos?.forEach((t) => this.tweens.add({ targets: t, scaleY: 0, duration: 900, onComplete: () => t.destroy() }));
+    this.tentaculos = null;
+    this.dialogo.abrir(FALAS.fugiu, () => { this.lutaAberta = false; });
+  }
+
+  update(_t, dt) {
+    this.atualizarMundo(dt);
   }
 }

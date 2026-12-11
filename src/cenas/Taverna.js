@@ -1,148 +1,166 @@
-import Phaser from "phaser";
-import { COR } from "../estilo.js";
-import { beberRum } from "../regras.js";
-import { criarCapitao, criarTeclas } from "../sistemas/Capitao.js";
-import { criarHud } from "../sistemas/Hud.js";
-import { criarDialogo } from "../sistemas/Dialogo.js";
+import CenaMundo from "./CenaMundo.js";
+import { TILE, T } from "../arte/tiles.js";
+import { criarMapa, objeto } from "../sistemas/Mapa.js";
+import { criarCapitao, criarNpc } from "../sistemas/Capitao.js";
 import { criarInteracoes } from "../sistemas/Interacoes.js";
-import { criarArea, prenderNaArea } from "../sistemas/Area.js";
-import { vinheta, luz } from "../sistemas/Clima.js";
+import { beberRum } from "../regras.js";
+import { FALAS } from "../historia.js";
 
-// ---- Com a arte pintada (fundo-taverna.webp, 1248x832) ----
-const IMG_W = 1248, IMG_H = 832;
-const K = 1600 / IMG_W;                       // imagem -> mundo
-const p = (x, y) => [x * K, y * K];
-// chão andável (pés do capitão), em coordenadas da imagem
-const CHAO = [[140, 365], [330, 350], [720, 335], [1000, 350], [1020, 540], [830, 610], [790, 705], [630, 705], [600, 640], [300, 640], [160, 560]];
-// obstáculos: [x, y, raio] (mesas com cadeiras, baú, poltrona, banco)
-const OBSTACULOS = [[230, 420, 95], [512, 500, 110], [855, 385, 105], [372, 700, 80], [1060, 505, 70], [200, 300, 60]];
-
-// ---- Sem a arte: formas desenhadas por código ----
-const W0 = 1600, H0 = 1000;
-const SOLIDOS = [
-  [W0 / 2, 40, W0, 80], [40, H0 / 2, 80, H0], [W0 - 40, H0 / 2, 80, H0],
-  [360, H0 - 30, 720, 60], [W0 - 360, H0 - 30, 720, 60],
-  [560, 230, 760, 70], [400, 560, 150, 90], [820, 680, 150, 90], [1230, 500, 150, 90], [1010, 200, 70, 70],
+const MAPA = [
+  "######################",
+  "#wwjwwwpppwwwjwwwwwjw#",
+  "#wwwwwwpppwwwwwwwwwww#",
+  "#....................#",
+  "#bbbbbbbbb...........#",
+  "#fffffffff...........#",
+  "#....................#",
+  "#....................#",
+  "#....................#",
+  "#....................#",
+  "#....................#",
+  "#....................#",
+  "#....................#",
+  "#....................#",
+  "##########dd##########",
 ];
+const LEGENDA = {
+  "#": TILE.TOPO, w: TILE.PAREDE, j: TILE.PAREDE_JANELA, p: TILE.PAREDE_PRATELEIRA,
+  ".": [TILE.CHAO_A, TILE.CHAO_A, TILE.CHAO_B, TILE.CHAO_C], b: TILE.BALCAO_TOPO, f: TILE.BALCAO_FRENTE, d: TILE.SOLEIRA,
+};
 
-export default class Taverna extends Phaser.Scene {
+export default class Taverna extends CenaMundo {
   constructor() { super("Taverna"); }
 
-  create(dados) {
-    this.arte = this.textures.exists("fundo-taverna");
-    const W = this.arte ? IMG_W * K : W0, H = this.arte ? IMG_H * K : H0;
-    this.pos = this.arte ? {
-      inicio: p(700, 650), porta: p(705, 690), taverneiro: p(520, 350), rum: p(720, 335), quadro: p(965, 360), atras: p(520, 205),
-    } : {
-      inicio: [W0 / 2, H0 - 160], porta: [W0 / 2, H0 - 70], taverneiro: [560, 290], rum: [1010, 260], quadro: [1360, 130], atras: [560, 175],
+  create(dados = {}) {
+    this.prepararMundo({ interior: true });
+    const { largura, altura, camada } = criarMapa(this, MAPA, LEGENDA);
+    this.altura = altura;
+
+    this.montarCenario();
+
+    const inicio = dados.derrota ? [16 * T, 12 * T] : [11 * T, 14 * T - 2];
+    this.capitao = criarCapitao(this, ...inicio);
+    this.capitao.direcao = "cima";
+    this.physics.add.collider(this.capitao, camada);
+    this.seguir(this.capitao, largura, altura + 8);
+    this.physics.world.setBounds(0, 0, largura, altura + 8);
+
+    this.criarNpcs();
+    this.criarAlvos();
+
+    const flags = this.flags;
+    if (dados.derrota) this.dialogo.abrir(FALAS.derrota);
+    else if (!flags.entrou) { flags.entrou = true; this.dialogo.abrir(FALAS.entrada); }
+  }
+
+  get flags() {
+    if (!this.registry.get("flags")) this.registry.set("flags", {});
+    return this.registry.get("flags");
+  }
+
+  montarCenario() {
+    const s = this.solidos;
+    const luz = (x, y, r) => this.diaNoite.luz(x, y, r);
+
+    // tapete na frente da porta
+    this.add.image(11 * T, 11.5 * T, "obj-tapete").setDepth(-50);
+
+    // lareira na parede da direita
+    objeto(this, s, "lareira", 17.5 * T, 4 * T, { base: [32, 10] });
+    this.add.sprite(17.5 * T, 4 * T - 4, "fogo").setOrigin(.5, 1).play("fogo").setDepth(4 * T + 1);
+    luz(17.5 * T, 3.4 * T, 70);
+
+    // quadro de recompensa na parede
+    this.add.image(13.5 * T, 2.2 * T, "obj-quadro").setDepth(-40);
+
+    // garrafas e canecas no balcão
+    const balcao = 4 * T + 8;
+    [[2.5, "garrafa"], [4, "caneca"], [6.2, "garrafa"], [7.5, "caneca"], [8.6, "vela"]].forEach(([x, o]) =>
+      this.add.image(x * T, balcao, "obj-" + o).setOrigin(.5, 1).setDepth(5 * T + 2));
+    this.add.sprite(8.6 * T, balcao - 9, "chama").setOrigin(.5, 1).play("chama").setDepth(5 * T + 3);
+    luz(8.6 * T, balcao - 8, 46);
+
+    // mesas com cadeiras, vela e canecas
+    const mesa = (x, y) => {
+      objeto(this, s, "cadeira", x - 18, y - 2, { base: [8, 5] });
+      objeto(this, s, "cadeira", x + 18, y - 2, { base: [8, 5], flip: true });
+      objeto(this, s, "mesa", x, y + 4, { base: [26, 8], ergue: 2 });
+      objeto(this, null, "cadeira", x, y + 16, { base: false });
+      this.add.image(x - 2, y - 8, "obj-vela").setOrigin(.5, 1).setDepth(y + 5);
+      this.add.sprite(x - 2, y - 17, "chama").setOrigin(.5, 1).play("chama").setDepth(y + 6);
+      this.add.image(x + 7, y - 7, "obj-caneca").setOrigin(.5, 1).setDepth(y + 5);
+      luz(x - 2, y - 14, 52);
     };
+    mesa(6 * T, 9 * T);
+    mesa(13 * T, 8 * T);
+    mesa(15 * T, 11.5 * T);
 
-    this.physics.world.setBounds(0, 0, W, H);
-    this.desenharFundo(W, H);
+    // barris e caixas pelos cantos
+    objeto(this, s, "barril", 1.6 * T, 7 * T);
+    objeto(this, s, "barril", 1.6 * T, 8.2 * T);
+    objeto(this, s, "barrilCaveira", 2.6 * T, 13.8 * T);
+    objeto(this, s, "caixa", 1.6 * T, 13.8 * T);
+    objeto(this, s, "barril", 20.4 * T, 13.8 * T);
+    objeto(this, s, "caixa", 19.4 * T, 13.8 * T);
+    objeto(this, s, "estante", 20 * T, 7.5 * T, { base: [18, 8] });
 
-    this.capitao = criarCapitao(this, ...this.pos.inicio);
-    if (this.arte) {
-      this.area = criarArea(CHAO, OBSTACULOS, K);
-      this.capitao.setScale(1.5);
-    } else {
-      const solidos = this.physics.add.staticGroup();
-      for (const [x, y, w, h] of SOLIDOS) solidos.add(this.add.zone(x, y, w, h));
-      this.physics.add.collider(this.capitao, solidos);
-    }
-
-    // o taverneiro atrás do balcão (por enquanto uma figura de código, tingida)
-    this.add.image(...this.pos.atras, "capitao").setOrigin(.5, .9).setTint(0x8a7a6a).setScale(1.2).setDepth(this.pos.atras[1]);
-
-    this.cameras.main.setBounds(0, 0, W, H).startFollow(this.capitao, true, .1, .1);
-    this.cameras.main.fadeIn(600, 0, 0, 0);
-
-    this.teclas = criarTeclas(this);
-    this.hud = criarHud(this);
-    this.dialogo = criarDialogo(this);
-    this.interacoes = criarInteracoes(this, this.capitao, this.alvos());
-    vinheta(this);
-
-    if (dados?.derrota) {
-      this.dialogo.abrir([{ quem: "Narrador", texto: "Você acorda no chão da taverna, encharcado. Alguém te arrastou do cais. O Kraken nunca esquece." }]);
-    } else if (!dados?.daPorta) {
-      this.dialogo.abrir([
-        { quem: "Narrador", texto: "A porta da taverna range. O cheiro de rum e pólvora toma o ar." },
-        { quem: "Narrador", texto: "Piratas cochicham nos cantos. Alguém olha para você... e desvia o olhar." },
-      ]);
-    }
+    // janelas: um pouco de luar entrando
+    luz(3.5 * T, 1.4 * T, 30); luz(13.5 * T, 1.4 * T, 30); luz(19.5 * T, 1.4 * T, 30);
   }
 
-  alvos() {
-    const cap = () => this.registry.get("cap");
-    const [tx, ty] = this.pos.taverneiro, [rx, ry] = this.pos.rum, [qx, qy] = this.pos.quadro, [px, py] = this.pos.porta;
-    return [
-      {
-        x: tx, y: ty, raio: 110, rotulo: "Falar com o taverneiro",
-        acao: () => this.dialogo.abrir([
-          { quem: "Taverneiro", retrato: "retrato-taverneiro", texto: `Nunca te vi por aqui, ${cap().nome}. Bebe teu rum e some daqui.` },
-          { quem: "Taverneiro", retrato: "retrato-taverneiro", texto: "Ou vai ser mais um idiota que lê o quadro e desce até o cais? As águas lá borbulham desde ontem." },
-        ]),
-      },
-      {
-        x: rx, y: ry, raio: 100, rotulo: "Pedir um rum (5 de ouro)",
-        acao: () => {
-          const { cap: novo, msg } = beberRum(cap());
-          this.registry.set("cap", novo);
-          this.hud.atualizar(novo);
-          this.dialogo.abrir([{ quem: "Taverneiro", retrato: "retrato-taverneiro", texto: msg }]);
-        },
-      },
-      {
-        x: qx, y: qy, raio: 110, rotulo: "Ler o quadro de missões",
-        acao: () => this.dialogo.abrir([
-          { quem: "Quadro de missões", texto: "PROCURA-SE: alguém com coragem ou rum suficiente. Um KRAKEN ronda o cais. Recompensa: 100 de ouro." },
-          { quem: "Narrador", texto: "Embaixo, alguém rabiscou: 7 dividido por 2 é 3. Ninguém sabe o que isso quer dizer." },
-        ]),
-      },
-      {
-        x: px, y: py, raio: 100, rotulo: "Sair para o cais",
-        acao: () => {
-          this.saindo = true;
-          this.cameras.main.fadeOut(500, 0, 0, 0);
-          this.cameras.main.once("camerafadeoutcomplete", () => this.scene.start("Cais"));
-        },
-      },
-    ];
+  criarNpcs() {
+    this.taverneiro = criarNpc(this, "taverneiro", 5 * T, 3 * T + 15, null);
+    this.tweens.add({ targets: this.taverneiro, x: 7 * T, duration: 3000, yoyo: true, repeat: -1, hold: 2000, repeatDelay: 2500, ease: "Sine.inOut" });
+    this.anne = criarNpc(this, "anne", 13 * T + 20, 8 * T - 1, this.solidos);
+    this.anne.play("anne-parado-lado"); this.anne.setFlipX(true);
+    this.barbacinza = criarNpc(this, "barbacinza", 16 * T, 5.6 * T, this.solidos);
   }
 
-  desenharFundo(W, H) {
-    if (this.arte) {
-      this.add.image(0, 0, "fundo-taverna").setOrigin(0).setDisplaySize(W, H).setDepth(-10);
-      for (const [x, y] of [[230, 400], [512, 475], [855, 352]]) luz(this, ...p(x, y), 150);
-      luz(this, ...p(622, 70), 180, COR.ambar, .16);
-      luz(this, ...p(1055, 235), 160, COR.ambar, .16);
-      return;
-    }
-    const g = this.add.graphics().setDepth(-10);
-    for (let y = 0; y < H; y += 40) {
-      g.fillStyle(y % 80 ? COR.madeira : 0x24180f).fillRect(0, y, W, 40);
-      g.lineStyle(1, 0x120c07, .8).lineBetween(0, y, W, y);
-    }
-    g.fillStyle(0x0d0a07);
-    for (const [x, y, w, h] of SOLIDOS.slice(0, 5)) g.fillRect(x - w / 2, y - h / 2, w, h);
-    g.fillStyle(0x3a2616).fillRect(W / 2 - 80, H - 60, 160, 60);
-    g.fillStyle(COR.madeiraClara);
-    for (const [x, y, w, h] of SOLIDOS.slice(5, 9)) g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 8);
-    g.fillStyle(0x5a3a1e).fillCircle(1010, 200, 34);
-    g.fillStyle(0xcdb98e).fillRect(1310, 60, 100, 60);
-    luz(this, 400, 545, 150); luz(this, 820, 665, 150); luz(this, 1230, 485, 150);
-    luz(this, 560, 210, 220, COR.ambar, .18);
+  criarAlvos() {
+    const f = this.flags;
+    const conversa = (npc, falas) => { npc.olharPara(this.capitao); this.dialogo.abrir(falas); };
+    this.interacoes = criarInteracoes(this, this.capitao, [
+      { x: 6 * T, y: 6 * T, raio: 26, rotulo: "Falar com Bartolomeu", altura: 30, acao: () => this.falarTaverneiro() },
+      { x: this.anne.x, y: this.anne.y, raio: 22, rotulo: "Falar com Anne", acao: () => {
+        conversa(this.anne, f.anne ? FALAS.anneDepois : FALAS.anne); f.anne = true;
+      } },
+      { x: this.barbacinza.x, y: this.barbacinza.y, raio: 22, rotulo: "Falar com Barbacinza", acao: () => {
+        conversa(this.barbacinza, f.barba ? FALAS.barbacinzaDepois : FALAS.barbacinza); f.barba = true;
+      } },
+      { x: 13.5 * T, y: 3.4 * T, raio: 20, rotulo: "Ler o quadro", altura: 34, acao: () => { f.quadro = true; this.dialogo.abrir(FALAS.quadro); } },
+      { x: 17.5 * T, y: 4.6 * T, raio: 18, rotulo: "Esquentar no fogo", acao: () => this.dialogo.abrir(FALAS.lareira) },
+      { x: 2.6 * T, y: 13 * T, raio: 18, rotulo: "Olhar o barril", acao: () => this.dialogo.abrir(FALAS.barril) },
+      { x: 20 * T, y: 8.2 * T, raio: 20, rotulo: "Olhar a estante", acao: () => this.dialogo.abrir(FALAS.estante) },
+    ]);
   }
 
-  update() {
-    if (this.saindo) return this.capitao.setVelocity(0, 0);
-    const bloqueado = this.dialogo.aberto;
-    this.capitao.atualizar(this.teclas, bloqueado);
-    if (this.area) prenderNaArea(this.capitao, this.area);
-    this.interacoes.atualizar(bloqueado);
-    const e = Phaser.Input.Keyboard.JustDown(this.teclas.E);
-    const espaco = Phaser.Input.Keyboard.JustDown(this.teclas.SPACE);
-    if (bloqueado && (e || espaco)) this.dialogo.avancar();
-    else if (!bloqueado && e) this.interacoes.usar();
+  falarTaverneiro() {
+    const f = this.flags;
+    this.tweens.killTweensOf(this.taverneiro);
+    this.taverneiro.olharPara(this.capitao);
+    const cap = this.registry.get("cap");
+    const menu = () => ({
+      ...FALAS_MENU,
+      escolhas: [
+        { texto: "Um rum (5 de ouro)", acao: () => {
+          const r = beberRum(this.registry.get("cap"));
+          this.registry.set("cap", r.cap);
+          this.hud.atualizar(r.cap);
+          return [{ quem: "Bartolomeu", retrato: "retrato-taverneiro", texto: r.msg }, menu()];
+        } },
+        { texto: "Que história é essa do Kraken?", acao: () => { f.boato = true; return [...FALAS.taverneiroBoato, menu()]; } },
+        { texto: "Até mais", acao: () => FALAS.taverneiroTchau },
+      ],
+    });
+    const FALAS_MENU = FALAS.taverneiroMenu;
+    const inicio = f.taverneiro ? [] : FALAS.taverneiroPrimeira(cap.nome);
+    f.taverneiro = true;
+    this.dialogo.abrir([...inicio, menu()], () => this.taverneiro.play("taverneiro-parado-baixo"));
+  }
+
+  update(_t, dt) {
+    this.atualizarMundo(dt);
+    // saiu pela porta de baixo: vai para o cais
+    if (!this.saindo && this.capitao.y > this.altura + 2) this.irPara("Cais", { daPorta: true });
   }
 }

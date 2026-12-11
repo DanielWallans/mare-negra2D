@@ -1,174 +1,280 @@
 import Phaser from "phaser";
-import { COR, HEX, FONTE, MONO, texto } from "../estilo.js";
-import { ataqueJogador, ataqueKraken, tentarFuga, beberRum, KRAKEN_VIDA } from "../regras.js";
+import { HEX, FONTE, painel } from "../estilo.js";
+import { gerarArte } from "../arte/index.js";
+import { criarDado } from "../sistemas/Dado3D.js";
+import { KRAKEN_VIDA, ataqueJogador, ataqueKraken, beberRum, tentarFuga } from "../regras.js";
+import { salvar } from "../sistemas/Save.js";
 
-// Modo mesa: a luta por turnos, desenhada por cima do Cais pausado.
+const DADO_X = 300, DADO_Y = 230;
+const OPCOES = ["Atacar", "Defender", "Beber rum", "Fugir"];
+
+// Luta por turnos, como numa mesa de RPG: cada ação rola um dado na tela.
 export default class Luta extends Phaser.Scene {
   constructor() { super("Luta"); }
 
   create() {
+    gerarArte(this);
     const W = this.scale.width, H = this.scale.height;
-    this.vidaKraken = KRAKEN_VIDA;
-    this.defendendo = false;
-    this.ocupado = false;
-    this.acabou = false;
+    this.W = W; this.H = H;
+    this.krakenVida = KRAKEN_VIDA;
+    this.ocupado = true;
+    this.escolha = 0;
 
-    this.add.rectangle(W / 2, H / 2, W, H, 0x000000, .62);
-    this.add.rectangle(W / 2, H / 2, 760, 440, COR.fundo, .94).setStrokeStyle(1, COR.ambar, .5);
-    texto(this, W / 2, 82, "O KRAKEN", 40, HEX.sangue).setOrigin(.5);
+    this.desenharFundo();
 
-    this.barraCap = this.barra(170, 140, "Você");
-    this.barraKraken = this.barra(W - 170 - 260, 140, "Kraken");
+    // Kraken
+    this.kraken = this.add.image(W / 2 + 60, 210, "kraken").setScale(3).setDepth(10);
+    this.tweens.add({ targets: this.kraken, y: 222, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    // capitão de costas, na proa
+    this.capitao = this.add.sprite(150, H - 176, "capitao", 3).setScale(5.5).setOrigin(.5, 1).setDepth(20);
 
-    // o D20
-    this.dado = this.add.polygon(W / 2, 228, this.hexagono(54), COR.petroleo).setStrokeStyle(2, COR.ambar);
-    this.numDado = this.add.text(W / 2, 228, "20", { fontFamily: MONO, fontSize: "40px", color: HEX.papel, fontStyle: "bold" }).setOrigin(.5);
-    this.somaDado = this.add.text(W / 2, 298, "", { fontFamily: MONO, fontSize: "16px", color: HEX.cinza }).setOrigin(.5);
+    // barras de vida
+    painel(this, W / 2 - 150, 16, 420, 56, 50);
+    this.add.text(W / 2 - 132, 26, "Kraken da Maré Negra", { fontFamily: FONTE, fontSize: "18px", color: HEX.ambar }).setDepth(51);
+    this.barraK = this.add.graphics().setDepth(51);
+    this.txtK = this.add.text(W / 2 + 252, 26, "", { fontFamily: FONTE, fontSize: "16px", color: HEX.papel }).setOrigin(1, 0).setDepth(51);
 
-    this.registro = this.add.text(W / 2, 352, "", { fontFamily: FONTE, fontSize: "19px", color: HEX.papel, align: "center", wordWrap: { width: 680 }, lineSpacing: 4 }).setOrigin(.5, 0);
-    this.linhas = ["Sua vez. Role o dado."];
+    painel(this, 20, H - 178, 300, 60, 50);
+    this.txtNome = this.add.text(38, H - 168, this.cap.nome, { fontFamily: FONTE, fontSize: "18px", color: HEX.ambar }).setDepth(51);
+    this.barraC = this.add.graphics().setDepth(51);
+    this.txtC = this.add.text(302, H - 168, "", { fontFamily: FONTE, fontSize: "16px", color: HEX.papel }).setOrigin(1, 0).setDepth(51);
 
-    const acoes = [["1 Atacar", () => this.atacar()], ["2 Defender", () => this.defender()], ["3 Rum", () => this.rum()], ["4 Fugir", () => this.fugir()]];
-    this.botoes = acoes.map(([rot, fn], i) => {
-      const b = this.add.text(W / 2 - 270 + i * 180, 470, rot, { fontFamily: FONTE, fontSize: "24px", color: HEX.ambar, backgroundColor: "#121a1c", padding: { x: 16, y: 8 } })
-        .setOrigin(.5).setInteractive({ useHandCursor: true });
-      b.on("pointerdown", () => this.agir(fn));
-      b.on("pointerover", () => !this.ocupado && b.setColor(HEX.papel));
-      b.on("pointerout", () => b.setColor(HEX.ambar));
-      return b;
+    // narração
+    painel(this, 20, H - 108, 600, 92, 50);
+    this.log = this.add.text(40, H - 94, "", { fontFamily: FONTE, fontSize: "18px", color: HEX.papel, wordWrap: { width: 560 }, lineSpacing: 5 }).setDepth(51);
+
+    // menu de ações
+    painel(this, W - 300, H - 200, 280, 184, 50);
+    this.botoes = OPCOES.map((rotulo, i) => {
+      const t = this.add.text(W - 276, H - 182 + i * 40, "", { fontFamily: FONTE, fontSize: "21px", color: HEX.papel }).setDepth(51)
+        .setInteractive({ useHandCursor: true });
+      t.rotulo = `${i + 1}  ${rotulo}`;
+      t.on("pointerover", () => { this.escolha = i; this.pintarMenu(); });
+      t.on("pointerdown", () => { this.escolha = i; this.agir(i); });
+      return t;
     });
-    this.input.keyboard.on("keydown", (ev) => {
-      const i = ["1", "2", "3", "4"].indexOf(ev.key);
-      if (i >= 0) this.agir(acoes[i][1]);
+    this.pintarMenu();
+
+    // dados 3D
+    this.d20 = criarDado(this, DADO_X, DADO_Y, { tipo: 20, raio: 50, depth: 60 });
+    this.dDano = null;
+    this.d20.visivel = false;
+    this.fundoDado = this.add.circle(DADO_X, DADO_Y + 4, 78, 0x0b0f14, .55).setDepth(55).setVisible(false);
+    this.rotuloDado = this.add.text(DADO_X, DADO_Y + 82, "", { fontFamily: FONTE, fontSize: "20px", color: HEX.ambar, stroke: "#1c120c", strokeThickness: 5 }).setOrigin(.5).setDepth(62);
+
+    const k = this.input.keyboard;
+    k.on("keydown", (e) => {
+      if (["1", "2", "3", "4"].includes(e.key)) this.agir(Number(e.key) - 1);
+      if (["w", "W", "ArrowUp"].includes(e.key)) { this.escolha = (this.escolha + 3) % 4; this.pintarMenu(); }
+      if (["s", "S", "ArrowDown"].includes(e.key)) { this.escolha = (this.escolha + 1) % 4; this.pintarMenu(); }
+      if (["e", "E", "Enter", " "].includes(e.key)) this.agir(this.escolha);
     });
-    this.atualizar();
-  }
 
-  hexagono(r) {
-    const p = [];
-    for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i - Math.PI / 2; p.push(r + r * Math.cos(a), r + r * Math.sin(a)); }
-    return p;
-  }
-
-  barra(x, y, nome) {
-    this.add.text(x, y - 26, nome, { fontFamily: FONTE, fontSize: "20px", color: HEX.papel });
-    this.add.rectangle(x, y, 260, 14, 0x1a1a1a).setOrigin(0, .5);
-    const fill = this.add.rectangle(x, y, 260, 14, COR.sangue).setOrigin(0, .5);
-    const num = this.add.text(x + 260, y - 26, "", { fontFamily: MONO, fontSize: "15px", color: HEX.cinza }).setOrigin(1, 0);
-    return { fill, num };
+    this.atualizarBarras();
+    this.cameras.main.fadeIn(400, 0, 0, 0);
+    this.narrar("O Kraken ergue os tentáculos. Sua vez, capitão!");
+    this.time.delayedCall(500, () => { this.ocupado = false; this.pintarMenu(); });
   }
 
   get cap() { return this.registry.get("cap"); }
+  // em testes dá para trocar o acaso dos dados (window.acasoDeTeste)
+  get rng() { return (import.meta.env.DEV && window.acasoDeTeste) || Math.random; }
 
-  atualizar() {
+  desenharFundo() {
+    const { W, H } = this;
+    const g = this.add.graphics().setDepth(0);
+    // céu noturno em faixas (pixel)
+    const ceu = [0x0b1020, 0x10172c, 0x161f3a, 0x1c2848, 0x223058];
+    ceu.forEach((c, i) => g.fillStyle(c).fillRect(0, i * 36, W, 36));
+    for (let i = 0; i < 60; i++) g.fillStyle(0xefe6d2, Math.random() * .7 + .2).fillRect(Math.random() * W, Math.random() * 170, 2, 2);
+    // lua
+    g.fillStyle(0xefe6d2).fillCircle(150, 70, 30);
+    g.fillStyle(0x0b1020).fillCircle(162, 62, 26);
+    // mar em faixas com ondas
+    const mar = [0x0f2f42, 0x123a52, 0x16435c, 0x1a4d68];
+    mar.forEach((c, i) => g.fillStyle(c).fillRect(0, 180 + i * 90, W, 90));
+    this.ondas = this.add.graphics().setDepth(1);
+    this.tempo = 0;
+    // casco do navio na frente (onde o capitão está)
+    const p = this.add.graphics().setDepth(15);
+    p.fillStyle(0x1c120c).fillRect(0, H - 236, 330, 236);
+    p.fillStyle(0x4a2c19).fillRect(0, H - 230, 322, 230);
+    for (let y = H - 230; y < H; y += 12) p.fillStyle(0x5e3a22).fillRect(0, y, 322, 6);
+    p.fillStyle(0x8d5c37).fillRect(0, H - 230, 322, 4);
+    p.fillStyle(0x2e1b10).fillRect(300, H - 262, 10, 34); p.fillStyle(0x744a2c).fillRect(0, H - 262, 310, 8);
+  }
+
+  update(_t, dt) {
+    this.tempo += dt / 1000;
+    const g = this.ondas.clear();
+    for (let i = 0; i < 9; i++) {
+      const y = 200 + i * 38;
+      const off = (this.tempo * (20 + i * 6)) % 48;
+      g.fillStyle(0x2e7395, .5);
+      for (let x = -48 + off; x < this.W; x += 48) g.fillRect(x, y + Math.sin(x * .05 + this.tempo * 2) * 3, 18, 3);
+    }
+  }
+
+  pintarMenu() {
+    this.botoes.forEach((b, i) => {
+      const ativo = i === this.escolha;
+      b.setText((ativo ? "> " : "  ") + b.rotulo).setColor(this.ocupado ? "#6e6a66" : ativo ? HEX.ambar : HEX.papel);
+    });
+  }
+
+  narrar(t) { this.log.setText(t); }
+
+  atualizarBarras() {
+    const barra = (g, x, y, w, frac, cor) => {
+      g.clear();
+      g.fillStyle(0x1c120c).fillRect(x, y, w, 14);
+      g.fillStyle(0x2a1a12).fillRect(x + 2, y + 2, w - 4, 10);
+      g.fillStyle(cor).fillRect(x + 2, y + 2, Math.max(0, (w - 4) * frac), 10);
+      g.fillStyle(0xffffff, .25).fillRect(x + 2, y + 2, Math.max(0, (w - 4) * frac), 3);
+    };
+    const W = this.W, H = this.H;
+    barra(this.barraK, W / 2 - 132, 50, 384, Math.max(0, this.krakenVida) / KRAKEN_VIDA, 0x8a4a96);
+    this.txtK.setText(`${Math.max(0, this.krakenVida)}/${KRAKEN_VIDA}`);
     const c = this.cap;
-    this.barraCap.fill.width = 260 * Phaser.Math.Clamp(c.vida / Math.max(20, c.vida), 0, 1);
-    this.barraCap.num.setText(`${Math.max(0, c.vida)}`);
-    this.barraKraken.fill.width = 260 * Phaser.Math.Clamp(this.vidaKraken / KRAKEN_VIDA, 0, 1);
-    this.barraKraken.num.setText(`${Math.max(0, this.vidaKraken)} / ${KRAKEN_VIDA}`);
-    this.registro.setText(this.linhas.slice(-3).join("\n"));
-    for (const b of this.botoes) b.setAlpha(this.ocupado || this.acabou ? .35 : 1);
+    barra(this.barraC, 38, H - 142, 264, Math.min(1, Math.max(0, c.vida) / 100), 0xbf4040);
+    this.txtC.setText(`Vida ${Math.max(0, c.vida)}`);
   }
 
-  narrar(t) { this.linhas.push(t); this.atualizar(); }
+  // rola o D20 na tela e mostra o rótulo; devolve quando parar
+  async rolarD20(valor, rotulo, cor = "osso") {
+    if (this.d20Cor !== cor) {
+      this.d20.destruir();
+      this.d20 = criarDado(this, DADO_X, DADO_Y, { tipo: 20, raio: 50, cor, depth: 60 });
+      this.d20Cor = cor;
+    }
+    this.d20.visivel = true;
+    this.fundoDado.setVisible(true);
+    this.rotuloDado.setText("");
+    await this.d20.rolar(valor, 1200);
+    this.rotuloDado.setText(rotulo);
+    await this.esperar(700);
+  }
 
-  // trava os botões durante a animação e o turno do Kraken
-  agir(fn) {
-    if (this.ocupado || this.acabou) return;
+  async rolarDano(lados, valor, cor) {
+    this.d20.visivel = false;
+    this.fundoDado.setVisible(true);
+    this.dDano?.destruir();
+    this.dDano = criarDado(this, DADO_X, DADO_Y, { tipo: lados, raio: 40, cor, depth: 60 });
+    this.rotuloDado.setText("");
+    await this.dDano.rolar(valor, 900);
+    this.rotuloDado.setText(`Dano: ${valor}`);
+    await this.esperar(600);
+    this.dDano.destruir();
+    this.dDano = null;
+  }
+
+  esconderDados() { this.d20.visivel = false; this.fundoDado.setVisible(false); this.rotuloDado.setText(""); }
+
+  esperar(ms) { return new Promise((ok) => this.time.delayedCall(ms, ok)); }
+
+  async agir(i) {
+    if (this.ocupado) return;
     this.ocupado = true;
-    this.atualizar();
-    fn();
-  }
+    this.pintarMenu();
+    let defendeu = false;
 
-  rolarNaTela(valor, legenda, depois) {
-    this.somaDado.setText("");
-    let n = 0;
-    this.time.addEvent({
-      delay: 55, repeat: 11,
-      callback: () => {
-        n++;
-        this.numDado.setText(n < 12 ? String(Phaser.Math.Between(1, 20)) : String(valor));
-        this.dado.setAngle(n < 12 ? Phaser.Math.Between(-25, 25) : 0);
-        if (n === 12) {
-          this.somaDado.setText(legenda);
-          this.tweens.add({ targets: [this.dado, this.numDado], scale: { from: 1.25, to: 1 }, duration: 220, ease: "Back.out" });
-          this.time.delayedCall(450, depois);
-        }
-      },
-    });
-  }
-
-  atacar() {
-    const r = ataqueJogador();
-    this.rolarNaTela(r.d20, `D20 ${r.d20} + 7 = ${r.total}  (precisa 15)`, () => {
+    if (i === 0) {
+      const r = ataqueJogador(this.rng);
+      this.narrar("Você salta com a espada em punho...");
+      await this.rolarD20(r.d20, `${r.d20} + 7 = ${r.total}  ${r.acertou ? "ACERTOU" : "errou"}`);
       if (r.acertou) {
-        this.vidaKraken -= r.dano;
-        this.narrar(`Acertou! A pistola de balas molhadas fura o tentáculo: ${r.dano} de dano.`);
-        this.cameras.main.shake(180, .006);
-      } else this.narrar("Você errou! O tiro some na névoa.");
-      this.turnoKraken();
-    });
-  }
-
-  defender() {
-    this.defendendo = true;
-    this.narrar("Você se abaixa atrás de um barril. O Kraken vai precisar de 14 para te acertar.");
-    this.time.delayedCall(400, () => this.turnoKraken());
-  }
-
-  rum() {
-    const { cap, msg } = beberRum(this.cap);
-    this.registry.set("cap", cap);
-    this.narrar(msg);
-    this.time.delayedCall(400, () => this.turnoKraken());
-  }
-
-  fugir() {
-    const r = tentarFuga(this.cap.astucia);
-    this.rolarNaTela(r.d20, `D20 ${r.d20} + ${this.cap.astucia} = ${r.total}  (precisa 12)`, () => {
-      if (r.fugiu) {
-        this.narrar("Você escapa!");
-        this.time.delayedCall(500, () => this.sair(() => { this.scene.resume("Cais", { fugiu: true }); }));
+        await this.rolarDano(8, r.dano, "ouro");
+        this.krakenVida -= r.dano;
+        this.tremer(this.kraken);
+        this.numeroVoando(this.kraken.x, this.kraken.y - 60, `-${r.dano}`, "#f0c04a");
+        this.narrar(`A lâmina corta fundo: ${r.dano} de dano no Kraken!`);
       } else {
-        this.narrar("Um tentáculo bloqueia o caminho. Não dá para fugir.");
-        this.turnoKraken();
+        this.narrar(`Tirou ${r.d20}, precisava de 8 ou mais. O tentáculo desvia o golpe.`);
       }
-    });
+      this.atualizarBarras();
+      if (this.krakenVida <= 0) return this.vitoria();
+    } else if (i === 1) {
+      defendeu = true;
+      this.narrar("Você ergue a guarda e firma os pés no convés.");
+      this.capitao.setTint(0x9fc4c9);
+      await this.esperar(600);
+    } else if (i === 2) {
+      const r = beberRum(this.cap);
+      this.registry.set("cap", r.cap);
+      this.narrar(r.msg);
+      this.atualizarBarras();
+      await this.esperar(900);
+    } else {
+      const r = tentarFuga(this.cap.astucia, this.rng);
+      this.narrar("Você procura uma brecha para correr...");
+      await this.rolarD20(r.d20, `${r.d20} + ${this.cap.astucia} = ${r.total}  ${r.fugiu ? "FUGIU" : "não deu"}`);
+      if (r.fugiu) {
+        this.narrar("Você escapa por entre os tentáculos!");
+        await this.esperar(700);
+        return this.sair(() => this.scene.resume("Cais", { fugiu: true }));
+      }
+      this.narrar("Um tentáculo bloqueia o caminho!");
+      await this.esperar(500);
+    }
+
+    await this.turnoKraken(defendeu);
   }
 
-  turnoKraken() {
-    if (this.vidaKraken <= 0) return this.vitoria();
-    const r = ataqueKraken(this.defendendo);
-    const alvo = this.defendendo ? 14 : 10;
-    this.defendendo = false;
-    this.time.delayedCall(350, () => {
-      this.rolarNaTela(r.d20, `Kraken: D20 ${r.d20}  (precisa ${alvo})`, () => {
-        if (r.acertou) {
-          this.registry.set("cap", { ...this.cap, vida: this.cap.vida - r.dano });
-          this.narrar(`O Kraken te acerta com um tentáculo! Dano: ${r.dano}.`);
-          this.cameras.main.shake(260, .012);
-          this.cameras.main.flash(160, 90, 20, 10);
-        } else this.narrar("Você se joga no convés e o tentáculo passa raspando!");
-        if (this.cap.vida <= 0) return this.derrota();
-        this.ocupado = false;
-        this.atualizar();
-      });
-    });
+  async turnoKraken(defendeu) {
+    this.esconderDados();
+    this.narrar("O Kraken ataca!");
+    this.tweens.add({ targets: this.kraken, scale: 3.3, duration: 220, yoyo: true });
+    const r = ataqueKraken(defendeu, this.rng);
+    await this.rolarD20(r.d20, `${r.d20}  (precisa ${defendeu ? 14 : 10})  ${r.acertou ? "ACERTOU" : "errou"}`, "kraken");
+    if (r.acertou) {
+      await this.rolarDano(6, r.dano, "kraken");
+      this.registry.set("cap", { ...this.cap, vida: this.cap.vida - r.dano });
+      this.cameras.main.shake(250, .01);
+      this.tremer(this.capitao);
+      this.numeroVoando(this.capitao.x, this.capitao.y - 160, `-${r.dano}`, "#e06a52");
+      this.narrar(`Um tentáculo te acerta em cheio: ${r.dano} de dano.`);
+    } else {
+      this.narrar(defendeu ? "Sua guarda segura o golpe!" : "O tentáculo passa raspando por cima da sua cabeça.");
+    }
+    this.capitao.clearTint();
+    this.atualizarBarras();
+    this.esconderDados();
+    if (this.cap.vida <= 0) return this.derrota();
+    await this.esperar(300);
+    this.ocupado = false;
+    this.pintarMenu();
+  }
+
+  tremer(alvo) {
+    alvo.setTintFill(0xffffff);
+    this.time.delayedCall(90, () => alvo.clearTint());
+    this.tweens.add({ targets: alvo, x: alvo.x + 8, duration: 50, yoyo: true, repeat: 3 });
+  }
+
+  numeroVoando(x, y, t, cor) {
+    const n = this.add.text(x, y, t, { fontFamily: FONTE, fontSize: "40px", color: cor, stroke: "#1c120c", strokeThickness: 6 }).setOrigin(.5).setDepth(70);
+    this.tweens.add({ targets: n, y: y - 50, alpha: 0, duration: 1100, ease: "Cubic.out", onComplete: () => n.destroy() });
   }
 
   vitoria() {
-    this.acabou = true;
     const c = this.cap;
     const bau = c.bau.includes("Tentáculo do Kraken") ? c.bau : [...c.bau, "Tentáculo do Kraken"];
     this.registry.set("cap", { ...c, ouro: c.ouro + 100, bau });
-    this.narrar("O Kraken afunda nas profundezes. Vitória! +100 de ouro e um tentáculo que ainda se mexe.");
-    this.time.delayedCall(2200, () => this.sair(() => { this.scene.stop("Cais"); this.scene.start("AntesDepois"); }));
+    const f = this.registry.get("flags") ?? {};
+    f.venceu = true;
+    this.registry.set("flags", f);
+    salvar(this.registry);
+    this.esconderDados();
+    this.tweens.killTweensOf(this.kraken);
+    this.tweens.add({ targets: this.kraken, y: 600, alpha: 0, angle: -8, duration: 2200, ease: "Cubic.in" });
+    this.narrar("O Kraken solta um urro e afunda nas profundezes. VITÓRIA! +100 de ouro e um tentáculo que ainda se mexe.");
+    this.time.delayedCall(2800, () => this.sair(() => { this.scene.stop("Cais"); this.scene.start("Final"); }));
   }
 
   derrota() {
-    this.acabou = true;
-    this.narrar("O Kraken te arrasta para baixo. 7 dividido por 2 é 3, marujo. O Kraken nunca esquece.");
-    this.time.delayedCall(2600, () => this.sair(() => {
+    this.esconderDados();
+    this.narrar("Tudo fica escuro...");
+    this.time.delayedCall(1600, () => this.sair(() => {
       this.registry.set("cap", { ...this.cap, vida: 20 });
       this.scene.stop("Cais");
       this.scene.start("Taverna", { derrota: true });
@@ -176,7 +282,7 @@ export default class Luta extends Phaser.Scene {
   }
 
   sair(depois) {
-    this.cameras.main.fadeOut(400, 0, 0, 0);
+    this.cameras.main.fadeOut(500, 0, 0, 0);
     this.cameras.main.once("camerafadeoutcomplete", () => { depois(); this.scene.stop(); });
   }
 }
