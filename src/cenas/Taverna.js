@@ -79,7 +79,6 @@ export default class Taverna extends CenaMundo {
     const balcao = 4 * T + 8;
     [[2.5, "garrafa"], [4, "caneca"], [6.2, "garrafa"], [7.5, "caneca"], [8.6, "vela"]].forEach(([x, o]) =>
       this.add.image(x * T, balcao, "obj-" + o).setOrigin(.5, 1).setDepth(5 * T + 2));
-    this.add.sprite(8.6 * T, balcao - 9, "chama").setOrigin(.5, 1).play("chama").setDepth(5 * T + 3);
     luz(8.6 * T, balcao - 8, 46);
 
     // mesas com cadeiras, vela e canecas
