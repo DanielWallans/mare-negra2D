@@ -22,6 +22,11 @@ export function texto(cena, x, y, t, tam = 22, cor = HEX.papel, extra = {}) {
 
 // Painel de madeira com borda dupla, estilo pixel.
 export function painel(cena, x, y, w, h, depth = 9000) {
+  // moldura de madeira e ferro (9-slice: os cantos não esticam)
+  if (cena.textures.exists("ui-painel")) {
+    const c = Math.floor(Math.min(22, (w + 6) / 2 - 1, (h + 6) / 2 - 1));
+    return cena.add.nineslice(x - 3, y - 3, "ui-painel", null, w + 6, h + 6, c, c, c, c).setOrigin(0).setDepth(depth);
+  }
   const g = cena.add.graphics().setDepth(depth);
   g.fillStyle(0x1c120c).fillRect(x - 3, y - 3, w + 6, h + 6);
   g.fillStyle(COR.borda).fillRect(x, y, w, h);

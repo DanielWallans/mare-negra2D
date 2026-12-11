@@ -1,10 +1,13 @@
 import Phaser from "phaser";
+import { ehHD, HD } from "../arte/hd.js";
 
 const VELOCIDADE = 72; // pixels do mundo por segundo
 
 export function criarCapitao(cena, x, y, chave = "capitao") {
   const s = cena.physics.add.sprite(x, y, chave, 0).setOrigin(.5, 1);
-  s.body.setSize(10, 5).setOffset(3, 19);
+  const e = ehHD(chave) ? HD : 1;
+  s.setScale(1 / e);
+  s.body.setSize(10 * e, 5 * e).setOffset(3 * e, 19 * e);
   s.setCollideWorldBounds(true);
   s.direcao = "baixo";
   s.play(`${chave}-parado-baixo`);
@@ -44,7 +47,7 @@ export function criarNpc(cena, chave, x, y, solidos) {
   n.play(`${chave}-parado-baixo`);
   if (solidos) solidos.add(cena.add.zone(x, y - 3, 12, 6));
   // respira: sobe e desce 1 pixel
-  cena.tweens.add({ targets: n, scaleY: 1.04, duration: 900 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+  cena.tweens.add({ targets: n, scaleY: n.scaleY * 1.03, duration: 900 + Math.random() * 400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
   n.olharPara = (alvo) => {
     const dx = alvo.x - n.x, dy = alvo.y - n.y;
     if (Math.abs(dx) > Math.abs(dy)) { n.play(`${chave}-parado-lado`); n.setFlipX(dx < 0); }

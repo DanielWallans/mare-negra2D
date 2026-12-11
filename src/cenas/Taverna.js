@@ -67,11 +67,13 @@ export default class Taverna extends CenaMundo {
 
     // lareira na parede da direita
     objeto(this, s, "lareira", 17.5 * T, 4 * T, { base: [32, 10] });
-    this.add.sprite(17.5 * T, 4 * T - 4, "fogo").setOrigin(.5, 1).play("fogo").setDepth(4 * T + 1);
     luz(17.5 * T, 3.4 * T, 70);
 
     // quadro de recompensa na parede
     this.add.image(13.5 * T, 2.2 * T, "obj-quadro").setDepth(-40);
+
+    // o balcão (duas partes, por cima dos tiles do balcão)
+    [53, 127].forEach((x) => this.add.image(x, 6 * T, "obj-balcao").setOrigin(.5, 1).setDepth(5 * T + 1));
 
     // garrafas e canecas no balcão
     const balcao = 4 * T + 8;
@@ -86,10 +88,7 @@ export default class Taverna extends CenaMundo {
       objeto(this, s, "cadeira", x + 18, y - 2, { base: [8, 5], flip: true });
       objeto(this, s, "mesa", x, y + 4, { base: [26, 8], ergue: 2 });
       objeto(this, null, "cadeira", x, y + 16, { base: false });
-      this.add.image(x - 2, y - 8, "obj-vela").setOrigin(.5, 1).setDepth(y + 5);
-      this.add.sprite(x - 2, y - 17, "chama").setOrigin(.5, 1).play("chama").setDepth(y + 6);
-      this.add.image(x + 7, y - 7, "obj-caneca").setOrigin(.5, 1).setDepth(y + 5);
-      luz(x - 2, y - 14, 52);
+      luz(x - 8, y - 20, 52); // a vela já vem desenhada na mesa
     };
     mesa(6 * T, 9 * T);
     mesa(13 * T, 8 * T);

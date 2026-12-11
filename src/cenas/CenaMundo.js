@@ -12,7 +12,7 @@ export default class CenaMundo extends Phaser.Scene {
   prepararMundo({ interior }) {
     gerarArte(this);
     this.saindo = false;
-    this.camadas = criarCamadas(this, 3);
+    this.camadas = criarCamadas(this, 2);
     this.teclas = criarTeclas(this);
     this.dialogo = criarDialogo(this);
     this.hud = criarHud(this);
@@ -31,7 +31,10 @@ export default class CenaMundo extends Phaser.Scene {
 
   seguir(capitao, largura, altura) {
     this.physics.world.setBounds(0, 0, largura, altura);
-    this.cameras.main.setBounds(0, 0, largura, altura).startFollow(capitao, true, .15, .15);
+    // mapa menor que a tela: deixa ele no meio em vez de grudado no canto
+    const cam = this.cameras.main, vw = cam.width / cam.zoom, vh = cam.height / cam.zoom;
+    const x0 = Math.min(0, (largura - vw) / 2), y0 = Math.min(0, (altura - vh) / 2);
+    cam.setBounds(x0, y0, Math.max(largura, vw), Math.max(altura, vh)).startFollow(capitao, true, .15, .15);
     this.physics.add.collider(capitao, this.solidos);
   }
 

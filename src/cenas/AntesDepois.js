@@ -40,11 +40,11 @@ export default class AntesDepois extends Phaser.Scene {
     [0x0f2f42, 0x16435c, 0x1f5a77].forEach((c, i) => g.fillStyle(c).fillRect(ax, by + 120 + i * 67, bw, 67));
     g.fillStyle(0xefe6d2).fillCircle(ax + 60, by + 44, 18);
     g.fillStyle(0x0b1020).fillCircle(ax + 68, by + 38, 15);
-    const k = this.add.image(ax + bw / 2 + 70, by + 140, "kraken").setScale(2);
+    const k = this.add.image(ax + bw / 2 + 70, by + 140, "kraken").setScale(.85);
     this.tweens.add({ targets: k, y: k.y + 8, duration: 1500, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     g.fillStyle(0x4a2c19).fillRect(ax, by + bh - 60, 200, 60);
     g.fillStyle(0x8d5c37).fillRect(ax, by + bh - 60, 200, 3);
-    this.add.sprite(ax + 90, by + bh - 20, "capitao", 3).setScale(4).setOrigin(.5, 1);
+    this.add.sprite(ax + 90, by + bh - 20, "capitao", 3).setScale(2).setOrigin(.5, 1);
     const dado = criarDado(this, ax + bw / 2 + 20, by + 220, { tipo: 20, raio: 34, depth: 5 });
     const girar = () => dado.rolar(Phaser.Math.Between(1, 20), 1100).then(() => this.time.delayedCall(1500, girar));
     girar();

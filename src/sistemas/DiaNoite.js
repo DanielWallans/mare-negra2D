@@ -15,6 +15,21 @@ uniform float uLuzForca;
 uniform float uTempo;
 uniform float uQtd;
 uniform vec3 uLuzes[${MAX_LUZES}];
+uniform vec2 uCam;
+uniform float uNevoa;
+
+// ruído suave para a neblina
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ruido(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * ruido(p); p *= 2.03; a *= 0.5; }
+  return v;
+}
 
 void main() {
   vec4 cor = texture2D(uMainSampler, outTexCoord);
@@ -36,11 +51,25 @@ void main() {
   luz = clamp(luz, 0.0, 1.2) * uLuzForca;
   vec3 quente = (cor.rgb * 1.25 + vec3(0.10, 0.06, 0.02)) * vec3(1.0, 0.78, 0.48) * luz;
 
-  // vinheta leve nas bordas
-  vec2 uv = outTexCoord - 0.5;
-  float vinheta = 1.0 - dot(uv, uv) * 0.9;
+  vec3 final = base + quente;
 
-  gl_FragColor = vec4((base + quente) * vinheta, cor.a);
+  // neblina andando devagar (presa ao mundo, não à tela)
+  vec2 mundo = (pos + uCam) / 160.0;
+  float n = fbm(mundo + vec2(uTempo * 0.035, uTempo * 0.012));
+  n = smoothstep(0.35, 0.85, n * 0.7 + fbm(mundo * 0.5 - vec2(uTempo * 0.02, 0.0)) * 0.5);
+  vec3 corNevoa = mix(vec3(0.42, 0.50, 0.60), vec3(0.75, 0.62, 0.45), clamp(luz, 0.0, 1.0)) * (0.35 + 0.65 * dot(uTom, vec3(0.33)));
+  final = mix(final, corNevoa, n * uNevoa);
+
+  // vinheta forte nas bordas
+  vec2 uv = outTexCoord - 0.5;
+  float vinheta = smoothstep(0.85, 0.25, length(uv * vec2(1.1, 1.0)));
+  final *= mix(0.35, 1.0, vinheta);
+
+  // granulado de filme
+  float grao = hash(pos + fract(uTempo * 17.0) * 100.0) - 0.5;
+  final += grao * 0.045;
+
+  gl_FragColor = vec4(final, cor.a);
 }`;
 
 export class LuzPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline {
@@ -50,6 +79,8 @@ export class LuzPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline 
     this.dessat = 0;
     this.luzForca = 0;
     this.luzes = [];
+    this.cam = [0, 0];
+    this.nevoa = 0.3;
   }
   onPreRender() {
     this.set2f("uRes", this.renderer.width, this.renderer.height);
@@ -59,6 +90,8 @@ export class LuzPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline 
     this.set1f("uTempo", this.game.loop.time / 1000);
     const n = Math.min(this.luzes.length, MAX_LUZES);
     this.set1f("uQtd", n);
+    this.set2f("uCam", this.cam[0], -this.cam[1]);
+    this.set1f("uNevoa", this.nevoa);
     const arr = new Float32Array(MAX_LUZES * 3);
     for (let i = 0; i < n; i++) arr.set(this.luzes[i], i * 3);
     this.set3fv("uLuzes", arr);
@@ -133,6 +166,8 @@ export function criarDiaNoite(cena, camera, { interior = false } = {}) {
       pipe.dessat = dess;
       pipe.luzForca = forca;
       const z = camera.zoom, v = camera.worldView;
+      pipe.cam = [v.x * z, v.y * z];
+      pipe.nevoa = interior ? 0.10 : 0.26;
       pipe.luzes = fontes.map((f) => [(f.x - v.x) * z, (f.y - v.y) * z, f.raio * z]);
     },
   };

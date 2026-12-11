@@ -23,10 +23,10 @@ export default class Luta extends Phaser.Scene {
     this.desenharFundo();
 
     // Kraken
-    this.kraken = this.add.image(W / 2 + 60, 210, "kraken").setScale(3).setDepth(10);
+    this.kraken = this.add.image(W / 2 + 60, 210, "kraken").setScale(1).setDepth(10);
     this.tweens.add({ targets: this.kraken, y: 222, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     // capitão de costas, na proa
-    this.capitao = this.add.sprite(150, H - 176, "capitao", 3).setScale(5.5).setOrigin(.5, 1).setDepth(20);
+    this.capitao = this.add.sprite(150, H - 176, "capitao", 3).setScale(2.75).setOrigin(.5, 1).setDepth(20);
 
     // barras de vida
     painel(this, W / 2 - 150, 16, 420, 56, 50);
@@ -223,7 +223,7 @@ export default class Luta extends Phaser.Scene {
   async turnoKraken(defendeu) {
     this.esconderDados();
     this.narrar("O Kraken ataca!");
-    this.tweens.add({ targets: this.kraken, scale: 3.3, duration: 220, yoyo: true });
+    this.tweens.add({ targets: this.kraken, scale: 1.1, duration: 220, yoyo: true });
     const r = ataqueKraken(defendeu, this.rng);
     await this.rolarD20(r.d20, `${r.d20}  (precisa ${defendeu ? 14 : 10})  ${r.acertou ? "ACERTOU" : "errou"}`, "kraken");
     if (r.acertou) {

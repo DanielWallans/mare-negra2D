@@ -1,3 +1,4 @@
+import { ehHD } from "../arte/hd.js";
 import { HEX, FONTE, painel } from "../estilo.js";
 
 // Caixa de diálogo: retrato, nome, texto letra a letra e escolhas.
@@ -45,7 +46,7 @@ export function criarDialogo(cena) {
     corpo.setText("");
     limparOpcoes();
     temRetrato = !!(falaAtual.retrato && cena.textures.exists(falaAtual.retrato));
-    if (temRetrato) retrato.setTexture(falaAtual.retrato).setScale(2.25);
+    if (temRetrato) retrato.setTexture(falaAtual.retrato).setScale(ehHD(falaAtual.retrato) ? 108 / retrato.frame.width : 2.25);
     mostrar(true);
     const x = temRetrato ? 180 : 52;
     nome.setX(x);

@@ -1,4 +1,5 @@
 import { T, SOLIDOS } from "../arte/tiles.js";
+import { ehHD, HD } from "../arte/hd.js";
 
 // linhas: array de strings; legenda: { caractere: índice do tile }
 export function criarMapa(cena, linhas, legenda) {
@@ -9,11 +10,12 @@ export function criarMapa(cena, linhas, legenda) {
     const h = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
     return v[Math.floor(h * v.length)];
   }));
-  const mapa = cena.make.tilemap({ data: dados, tileWidth: T, tileHeight: T });
-  const ts = mapa.addTilesetImage("tiles", "tiles", T, T, 0, 0, 0);
-  const camada = mapa.createLayer(0, ts, 0, 0).setDepth(-100);
+  const e = ehHD("tiles") ? HD : 1, t = T * e;
+  const mapa = cena.make.tilemap({ data: dados, tileWidth: t, tileHeight: t });
+  const ts = mapa.addTilesetImage("tiles", "tiles", t, t, 0, 0, 0);
+  const camada = mapa.createLayer(0, ts, 0, 0).setDepth(-100).setScale(1 / e);
   camada.setCollision(SOLIDOS);
-  return { mapa, camada, largura: mapa.widthInPixels, altura: mapa.heightInPixels };
+  return { mapa, camada, largura: mapa.widthInPixels / e, altura: mapa.heightInPixels / e };
 }
 
 // Objeto do cenário com sombra de colisão só na base (para o capitão passar "atrás").

@@ -1,12 +1,15 @@
 import Phaser from "phaser";
 import { HEX, FONTE, painel } from "../estilo.js";
 import { gerarArte } from "../arte/index.js";
+import { carregarHD } from "../arte/hd.js";
 import { novoCapitao } from "../regras.js";
 import { carregar, apagarSave } from "../sistemas/Save.js";
 
 // Menu principal: mar à noite, a lua, um navio ao longe e as opções.
 export default class Titulo extends Phaser.Scene {
   constructor() { super("Titulo"); }
+
+  preload() { carregarHD(this); }
 
   create() {
     gerarArte(this);
@@ -86,10 +89,10 @@ export default class Titulo extends Phaser.Scene {
     this.tweens.add({ targets: n, y: 304, angle: 1.5, duration: 2200, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.tweens.add({ targets: n, x: 260, duration: 60000, yoyo: true, repeat: -1 });
     // tentáculo surgindo de vez em quando
-    this.tent = this.add.sprite(620, 420, "tentaculo").setOrigin(.5, 1).setScale(3, 0).play("tentaculo");
+    this.tent = this.add.sprite(620, 420, "tentaculo").setOrigin(.5, 1).setScale(1.15, 0).play("tentaculo");
     this.time.addEvent({ delay: 7000, loop: true, callback: () => {
       this.tent.setX(Phaser.Math.Between(420, 900));
-      this.tweens.add({ targets: this.tent, scaleY: 3, duration: 900, yoyo: true, hold: 1600, ease: "Sine.inOut" });
+      this.tweens.add({ targets: this.tent, scaleY: 1.15, duration: 900, yoyo: true, hold: 1600, ease: "Sine.inOut" });
     } });
     this.ondas = this.add.graphics();
   }

@@ -40,7 +40,7 @@ const MAPA = [
   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 ];
 const LEGENDA = {
-  "~": [TILE.AGUA_A, TILE.AGUA_B], o: TILE.AGUA_BORDA, i: TILE.PIER, I: TILE.PIER_PONTA, P: TILE.PEDRA, a: TILE.AREIA,
+  "~": TILE.AGUA_A, o: TILE.AGUA_BORDA, i: TILE.PIER, I: TILE.PIER_PONTA, P: TILE.PEDRA, a: TILE.AREIA,
   T: TILE.TELHADO, F: TILE.FACHADA, J: TILE.FACHADA_JANELA, D: TILE.PORTA, s: TILE.SOLEIRA,
 };
 const PORTA = { x: 6.5 * T, y: 25 * T };
@@ -124,10 +124,8 @@ export default class Cais extends CenaMundo {
     });
 
     // o sino na ponta do píer
-    this.add.image(SINO.x - 10, SINO.y + 12, "obj-poste").setOrigin(.5, 1).setDepth(SINO.y + 12);
-    this.add.image(SINO.x + 10, SINO.y + 12, "obj-poste").setOrigin(.5, 1).setDepth(SINO.y + 12);
-    this.add.rectangle(SINO.x, SINO.y - 7, 24, 3, 0x2e1b10).setDepth(SINO.y + 13);
-    this.sino = this.add.image(SINO.x, SINO.y - 5, "obj-sino").setOrigin(.5, 0).setDepth(SINO.y + 14);
+    // o sino já vem com a armação de madeira; balança pela base
+    this.sino = this.add.image(SINO.x, SINO.y + 12, "obj-sino").setOrigin(.5, 1).setDepth(SINO.y + 14);
     s.add(this.add.zone(SINO.x, SINO.y + 9, 26, 6));
     luz(SINO.x, SINO.y, 30);
 
@@ -164,15 +162,15 @@ export default class Cais extends CenaMundo {
     if (this.lutaAberta) return;
     this.lutaAberta = true;
     this.capitao.setVelocity(0, 0);
-    this.tweens.add({ targets: this.sino, angle: { from: -25, to: 25 }, duration: 160, yoyo: true, repeat: 5 });
+    this.tweens.add({ targets: this.sino, angle: { from: -4, to: 4 }, duration: 160, yoyo: true, repeat: 5 });
     this.dialogo.abrir(FALAS.sinoToca, () => {
       this.cameras.main.shake(1400, .006);
       if (!this.tentaculos) {
         this.tentaculos = [[-5.5, 1], [5.5, 0], [-6.5, 4], [6.2, 4.5], [-2, -1.6], [2.5, -1.4]].map(([dx, dy], i) => {
-          const t = this.add.sprite(SINO.x + dx * T, (2 + dy) * T + 44, "tentaculo").setOrigin(.5, 1).setDepth(-10 + i).setScale(1, 0);
+          const t = this.add.sprite(SINO.x + dx * T, (2 + dy) * T + 44, "tentaculo").setOrigin(.5, 1).setDepth(-10 + i).setScale(.5, 0);
           t.play({ key: "tentaculo", startFrame: i % 3 });
           if (dx > 0) t.setFlipX(true);
-          this.tweens.add({ targets: t, scaleY: 1.3, duration: 700, delay: i * 140, ease: "Back.out" });
+          this.tweens.add({ targets: t, scaleY: .5, duration: 700, delay: i * 140, ease: "Back.out" });
           return t;
         });
       }
