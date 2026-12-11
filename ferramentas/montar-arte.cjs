@@ -67,9 +67,20 @@ for (const chave of ["capitao", "taverneiro", "anne", "barbacinza"]) {
   lista.tentaculo = [48, 58, 16, 58];
 }
 
+// deixa a borda do tile casar com o vizinho: perto da borda mistura com o tile deslocado pela metade
+function semEmenda(p) {
+  const n = p.width, h = n / 2, q = new PNG({ width: n, height: n });
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const d = Math.min(x, n - 1 - x, y, n - 1 - y), w = Math.max(0, 1 - d / (n / 4));
+    const i = (y * n + x) * 4, j = (((y + h) % n) * n + (x + h) % n) * 4;
+    for (let k = 0; k < 4; k++) q.data[i + k] = p.data[i + k] * (1 - w) + p.data[j + k] * w;
+  }
+  return q;
+}
+
 // tiles: cada célula da folha tem 128 px -> 16 px do mundo (32 px HD)
 const T = 16 * HD, folha = ler("tiles-sheet.png");
-const cel = (c, l) => reduzir(folha, [c * 128, l * 128, 128, 128], T, T);
+const cel = (c, l) => reduzir(folha, [c * 128 + 4, l * 128 + 4, 120, 120], T, T); // sem a linha da grade da folha
 const TILES = JSON.parse(fs.readFileSync(path.join(__dirname, "tiles.json"), "utf8"));
 const tira = new PNG({ width: TILES.length * T, height: T });
 TILES.forEach((t, i) => {
@@ -83,11 +94,11 @@ TILES.forEach((t, i) => {
     espuma: ([r, g, b, a], x, y) => (y < 3 || (y < 5 && (x * 7 + y) % 5 === 0) ? [150, 175, 190, 255] : [r, g, b, a]),
   }[efeito];
   let p = cel(c, l);
-  if (efeito === "semLanterna") {
+  if (efeito === "semPlaca" || efeito === "semLanterna") {
     // cobre a lanterna da direita com o lado esquerdo espelhado (mesmo poste de madeira)
     const q = new PNG({ width: 128, height: 128 });
     for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
-      const sx = x >= 90 && y >= 24 && y < 88 ? 127 - x : x;
+      const sx = efeito === "semPlaca" ? (x >= 64 && y < 100 ? 127 - x : x) : (x >= 90 && y >= 24 && y < 88 ? 127 - x : x);
       const i = ((l * 128 + y) * folha.width + c * 128 + sx) * 4, o = (y * 128 + x) * 4;
       for (let k = 0; k < 4; k++) q.data[o + k] = folha.data[i + k];
     }
@@ -95,6 +106,7 @@ TILES.forEach((t, i) => {
   }
   if (efeito === "espelho") { const q = new PNG({ width: T, height: T }); colar(q, p, 0, 0, (_c, x, y) => { const i = (y * T + (T - 1 - x)) * 4; return [...p.data.slice(i, i + 4)]; }); p = q; }
   if (efeito === "deslocar") { const q = new PNG({ width: T, height: T }); colar(q, p, 0, 0, (_c, x, y) => { const i = (((y + 1) % T) * T + (x + 3) % T) * 4; return [...p.data.slice(i, i + 4)]; }); p = q; }
+  if ([8, 9, 10, 11, 13].includes(i)) p = semEmenda(p);
   colar(tira, p, i * T, 0, fx);
 });
 gravar(tira, "tiles");

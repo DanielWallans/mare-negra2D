@@ -13,7 +13,7 @@ class Narracao extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(this.corFundo);
     this.i = -1;
     this.texto = this.add.text(W / 2, H / 2 - 10, "", { fontFamily: FONTE, fontSize: "28px", color: HEX.papel, align: "center", wordWrap: { width: W - 200 }, lineSpacing: 10 }).setOrigin(.5);
-    this.dica = this.add.text(W / 2, H - 40, "E para continuar", { fontFamily: FONTE, fontSize: "16px", color: "#6e6a66" }).setOrigin(.5);
+    this.dica = this.add.text(W / 2, H - 40, "E para continuar", { fontFamily: FONTE, fontSize: "16px", color: "#a29d96", stroke: "#0b0f14", strokeThickness: 4 }).setOrigin(.5);
     this.tweens.add({ targets: this.dica, alpha: .3, duration: 800, yoyo: true, repeat: -1 });
     this.add.text(W / 2, 60, "o Narrador", { fontFamily: FONTE, fontSize: "18px", color: HEX.ambar }).setOrigin(.5);
     this.extra?.(W, H);
