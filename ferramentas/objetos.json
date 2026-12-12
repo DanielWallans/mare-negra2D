@@ -398,5 +398,53 @@
    124
   ],
   26
+ ],
+ [
+  "retrato-garcom",
+  "retratos2-sheet.png",
+  [
+   3,
+   80,
+   60,
+   64
+  ],
+  48,
+  51
+ ],
+ [
+  "retrato-bebado",
+  "retratos2-sheet.png",
+  [
+   65,
+   85,
+   60,
+   64
+  ],
+  48,
+  51
+ ],
+ [
+  "retrato-pescador",
+  "retratos2-sheet.png",
+  [
+   129,
+   85,
+   60,
+   64
+  ],
+  48,
+  51
+ ],
+ [
+  "retrato-vigia",
+  "retratos2-sheet.png",
+  [
+   193,
+   85,
+   60,
+   64
+  ],
+  48,
+  51
  ]
 ]

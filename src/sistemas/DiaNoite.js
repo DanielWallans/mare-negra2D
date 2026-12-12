@@ -18,6 +18,7 @@ uniform vec3 uLuzes[${MAX_LUZES}];
 uniform vec2 uCam;
 uniform float uNevoa;
 uniform float uZoom;
+uniform float uHalo;
 
 // ruído suave para a neblina
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -42,17 +43,23 @@ void main() {
 
   // luzes quentes (velas, lanternas, lareira), com tremor
   float luz = 0.0;
+  float halo = 0.0;
   for (int i = 0; i < ${MAX_LUZES}; i++) {
     if (float(i) >= uQtd) break;
     vec3 l = uLuzes[i];
     float tremor = 0.92 + 0.08 * sin(uTempo * 9.0 + float(i) * 2.3) * sin(uTempo * 5.3 + float(i));
     float d = distance(pos, l.xy) / (l.z * tremor);
     luz += pow(clamp(1.0 - d, 0.0, 1.0), 1.3);
+    // brilho em volta da chama: um miolo forte e um halo largo que acende a neblina
+    float dh = distance(pos, l.xy) / (l.z * tremor);
+    halo += exp(-dh * dh * 60.0) * 0.9 + exp(-dh * dh * 9.0) * 0.25;
   }
   luz = clamp(luz, 0.0, 1.2) * uLuzForca;
   vec3 quente = (cor.rgb * 1.25 + vec3(0.10, 0.06, 0.02)) * vec3(1.0, 0.78, 0.48) * luz;
 
   vec3 final = base + quente;
+  // halo das lanternas (soma luz por cima, aparece até na parede escura e na neblina)
+  final += vec3(1.0, 0.68, 0.32) * clamp(halo, 0.0, 1.5) * uHalo * uLuzForca;
 
   // neblina andando devagar (presa ao mundo, não à tela)
   vec2 mundo = (pos + uCam) / (80.0 * uZoom); // em pixels do mundo, igual em qualquer tela
@@ -83,6 +90,7 @@ export class LuzPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline 
     this.cam = [0, 0];
     this.nevoa = 0.3;
     this.zoom = 2;
+    this.halo = 0.8;
   }
   onPreRender() {
     this.set2f("uRes", this.renderer.width, this.renderer.height);
@@ -95,6 +103,7 @@ export class LuzPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline 
     this.set2f("uCam", this.cam[0], -this.cam[1]);
     this.set1f("uNevoa", this.nevoa);
     this.set1f("uZoom", this.zoom);
+    this.set1f("uHalo", this.halo);
     const arr = new Float32Array(MAX_LUZES * 3);
     for (let i = 0; i < n; i++) arr.set(this.luzes[i], i * 3);
     this.set3fv("uLuzes", arr);
@@ -173,6 +182,7 @@ export function criarDiaNoite(cena, camera, { interior = false } = {}) {
       pipe.cam = [v.x * z, v.y * z];
       pipe.zoom = z;
       pipe.nevoa = interior ? 0.10 : 0.26;
+      pipe.halo = interior ? 0.3 : 0.85; // lá fora a neblina deixa o halo bem visível
       pipe.luzes = fontes.map((f) => [(f.x - v.x) * z, (f.y - v.y) * z, f.raio * z]);
     },
   };

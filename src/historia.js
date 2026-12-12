@@ -66,24 +66,24 @@ export const FALAS = {
   bote: [{ quem: N, texto: "Um bote meio afundado. O nome pintado no casco já sumiu." }],
   // gente da taverna e do cais: cada conversa sorteia uma fala
   garcom: [
-    [{ quem: "Rosa", texto: "Mais um? Bartolomeu cobra, eu só carrego. E carrego rápido, que essa gente não gosta de esperar." }],
-    [{ quem: "Rosa", texto: "Desde que a maré ficou preta, ninguém pede peixe. Só rum. Muito rum." }],
-    [{ quem: "Rosa", texto: "O velho Barbacinza sabe mais do que conta. Pague uma bebida pra ele e escute." }],
+    [{ quem: "Rosa", retrato: "retrato-garcom", texto: "Mais um? Bartolomeu cobra, eu só carrego. E carrego rápido, que essa gente não gosta de esperar." }],
+    [{ quem: "Rosa", retrato: "retrato-garcom", texto: "Desde que a maré ficou preta, ninguém pede peixe. Só rum. Muito rum." }],
+    [{ quem: "Rosa", retrato: "retrato-garcom", texto: "O velho Barbacinza sabe mais do que conta. Pague uma bebida pra ele e escute." }],
   ],
   bebado: [
-    [{ quem: "Marujo Caolho", texto: "Eu vi... hic... eu vi um olho amarelo do tamanho de uma vela grande. Ninguém acredita!" }],
-    [{ quem: "Marujo Caolho", texto: "Não toca o sino, capitão. Não toca. Quem toca o sino... hic... acorda o que dorme." }],
-    [{ quem: "Marujo Caolho", texto: "Perdi o olho numa briga. Ou foi numa aposta? Bah. Mais uma caneca!" }],
+    [{ quem: "Marujo Caolho", retrato: "retrato-bebado", texto: "Eu vi... hic... eu vi um olho amarelo do tamanho de uma vela grande. Ninguém acredita!" }],
+    [{ quem: "Marujo Caolho", retrato: "retrato-bebado", texto: "Não toca o sino, capitão. Não toca. Quem toca o sino... hic... acorda o que dorme." }],
+    [{ quem: "Marujo Caolho", retrato: "retrato-bebado", texto: "Perdi o olho numa briga. Ou foi numa aposta? Bah. Mais uma caneca!" }],
   ],
   pescador: [
-    [{ quem: "Tomé, o pescador", texto: "Três noites sem um peixe. A água tá quente e escura, que nem sopa de tinta." }],
-    [{ quem: "Tomé, o pescador", texto: "Às vezes a linha puxa sozinha. Forte. Aí eu corto e finjo que não vi nada." }],
-    [{ quem: "Tomé, o pescador", texto: "Se for pro mar, capitão, leve sal no bolso. Dizem que o bicho não gosta." }],
+    [{ quem: "Tomé, o pescador", retrato: "retrato-pescador", texto: "Três noites sem um peixe. A água tá quente e escura, que nem sopa de tinta." }],
+    [{ quem: "Tomé, o pescador", retrato: "retrato-pescador", texto: "Às vezes a linha puxa sozinha. Forte. Aí eu corto e finjo que não vi nada." }],
+    [{ quem: "Tomé, o pescador", retrato: "retrato-pescador", texto: "Se for pro mar, capitão, leve sal no bolso. Dizem que o bicho não gosta." }],
   ],
   vigia: [
-    [{ quem: "Vigia Dorival", texto: "Ronda da noite. Lanterna acesa, olho aberto e distância da ponta do píer." }],
-    [{ quem: "Vigia Dorival", texto: "Ontem as bolhas chegaram até a escada do cais. Nunca tinham vindo tão perto." }],
-    [{ quem: "Vigia Dorival", texto: "Se ouvir o sino, corra pra taverna. É o que todo mundo faz." }],
+    [{ quem: "Vigia Dorival", retrato: "retrato-vigia", texto: "Ronda da noite. Lanterna acesa, olho aberto e distância da ponta do píer." }],
+    [{ quem: "Vigia Dorival", retrato: "retrato-vigia", texto: "Ontem as bolhas chegaram até a escada do cais. Nunca tinham vindo tão perto." }],
+    [{ quem: "Vigia Dorival", retrato: "retrato-vigia", texto: "Se ouvir o sino, corra pra taverna. É o que todo mundo faz." }],
   ],
 
   placa: [{ quem: N, texto: "\"Píer de Sal Negro. Proibido pescar depois do sino.\"" }],
