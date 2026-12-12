@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { clima } from "../sistemas/Som.js";
 import { tela, cameraDeTela } from "../tela.js";
 import { HEX, FONTE, painel, TITULO } from "../estilo.js";
 import { novoCapitao } from "../regras.js";
@@ -23,6 +24,7 @@ export default class AntesDepois extends Phaser.Scene {
 
   create() {
     gerarArte(this);
+    clima(this, "final");
     const { W, H } = tela();
     cameraDeTela(this.cameras.main);
     this.cameras.main.setBackgroundColor("#0b0f14").fadeIn(700, 0, 0, 0);

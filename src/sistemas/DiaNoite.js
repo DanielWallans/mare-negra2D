@@ -59,7 +59,7 @@ void main() {
 
   vec3 final = base + quente;
   // halo das lanternas (soma luz por cima, aparece até na parede escura e na neblina)
-  final += vec3(1.0, 0.68, 0.32) * clamp(halo, 0.0, 1.5) * uHalo * uLuzForca;
+  final += vec3(1.0, 0.68, 0.32) * clamp(halo, 0.0, 1.5) * uHalo * max(uLuzForca, 0.4); // de dia brilha menos, mas brilha
 
   // neblina andando devagar (presa ao mundo, não à tela)
   vec2 mundo = (pos + uCam) / (80.0 * uZoom); // em pixels do mundo, igual em qualquer tela

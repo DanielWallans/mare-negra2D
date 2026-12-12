@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { clima } from "../sistemas/Som.js";
 import { tela, cameraDeTela } from "../tela.js";
 import { HEX, FONTE, painel } from "../estilo.js";
 import { gerarArte } from "../arte/index.js";
@@ -15,6 +16,7 @@ export default class Luta extends Phaser.Scene {
 
   create() {
     gerarArte(this);
+    clima(this, "luta");
     const { W, H } = tela();
     cameraDeTela(this.cameras.main);
     this.W = W; this.H = H;

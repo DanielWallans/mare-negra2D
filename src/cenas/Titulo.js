@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { clima } from "../sistemas/Som.js";
 import { tela, cameraDeTela } from "../tela.js";
 import { HEX, FONTE, painel, TITULO } from "../estilo.js";
 import { gerarArte } from "../arte/index.js";
@@ -14,6 +15,7 @@ export default class Titulo extends Phaser.Scene {
 
   create() {
     gerarArte(this);
+    clima(this, "titulo");
     const { W, H } = tela();
     cameraDeTela(this.cameras.main);
     this.W = W; this.H = H;
@@ -44,7 +46,7 @@ export default class Titulo extends Phaser.Scene {
     this.pintar();
 
     this.add.text(W / 2, H - 22, "Um jogo de Daniel Wallans  ·  2026", { fontFamily: FONTE, fontSize: "15px", color: HEX.cinza }).setOrigin(.5).setDepth(20);
-    this.add.text(W - 14, H - 22, "WASD andar   E interagir", { fontFamily: FONTE, fontSize: "14px", color: "#6e6a66" }).setOrigin(1, .5).setDepth(20);
+    this.add.text(W - 14, H - 22, "WASD andar   E interagir   M som", { fontFamily: FONTE, fontSize: "14px", color: "#6e6a66" }).setOrigin(1, .5).setDepth(20);
 
     this.input.keyboard.on("keydown", (e) => {
       if (this.modal) return;

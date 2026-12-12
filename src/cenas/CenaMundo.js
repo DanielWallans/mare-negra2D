@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import { clima } from "../sistemas/Som.js";
+import { tela } from "../tela.js";
 import { gerarArte } from "../arte/index.js";
 import { criarCamadas } from "../sistemas/Camadas.js";
 import { criarTeclas } from "../sistemas/Capitao.js";
@@ -13,6 +15,9 @@ export default class CenaMundo extends Phaser.Scene {
     gerarArte(this);
     this.saindo = false;
     this.camadas = criarCamadas(this, 2);
+    clima(this, interior ? "taverna" : "cais");
+    // chuva fina caindo na frente de tudo (só lá fora)
+    this.chuva = interior ? null : this.criarChuva();
     this.teclas = criarTeclas(this);
     this.dialogo = criarDialogo(this);
     this.hud = criarHud(this);
@@ -27,6 +32,19 @@ export default class CenaMundo extends Phaser.Scene {
     this.input.keyboard.on("keydown-DOWN", () => this.dialogo.mover(1));
     this.input.on("pointerdown", () => { if (this.dialogo.aberto) this.dialogo.avancar(); });
     this.cameras.main.fadeIn(500, 0, 0, 0);
+  }
+
+  criarChuva() {
+    const { W, H } = tela(), g = this.add.graphics().setDepth(9000);
+    const gotas = Array.from({ length: 140 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: 380 + Math.random() * 220, l: 6 + Math.random() * 8 }));
+    return { atualizar: (dt) => {
+      g.clear().lineStyle(1, 0xb8c8d8, 0.22);
+      for (const p of gotas) {
+        p.y += p.v * dt / 1000; p.x -= p.v * 0.18 * dt / 1000;
+        if (p.y > H) { p.y = -10; p.x = Math.random() * (W + 60); }
+        g.lineBetween(p.x, p.y, p.x + p.l * 0.18, p.y - p.l);
+      }
+    } };
   }
 
   seguir(capitao, largura, altura) {
@@ -51,6 +69,7 @@ export default class CenaMundo extends Phaser.Scene {
     this.interacoes?.atualizar(this.bloqueado);
     this.diaNoite.atualizar(dt, this.dialogo.aberto);
     this.hud.relogio();
+    this.chuva?.atualizar(dt);
   }
 
   irPara(cena, dados) {

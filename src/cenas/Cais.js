@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { clima } from "../sistemas/Som.js";
 import CenaMundo from "./CenaMundo.js";
 import { TILE, T } from "../arte/tiles.js";
 import { criarMapa, objeto } from "../sistemas/Mapa.js";
@@ -91,9 +92,22 @@ export default class Cais extends CenaMundo {
 
     // chaminé com fumaça
     this.add.image(4 * T, 21.4 * T, "obj-chamine").setOrigin(.5, 1).setDepth(21 * T);
-    this.time.addEvent({ delay: 450, loop: true, callback: () => {
-      const f = this.add.circle(4 * T + Phaser.Math.Between(-2, 2), 19.9 * T, 3, 0xd6d0c6, .5).setDepth(30 * T);
-      this.tweens.add({ targets: f, y: f.y - 40, x: f.x + 14, scale: 2.6, alpha: 0, duration: 2600, onComplete: () => f.destroy() });
+    // fumaça: nuvenzinhas macias que sobem, crescem, giram e somem (textura com borda esfumada)
+    if (!this.textures.exists("fumaca")) {
+      const t = this.textures.createCanvas("fumaca", 64, 64), c = t.getContext();
+      for (let i = 0; i < 6; i++) {
+        const x = 20 + Math.random() * 24, y = 20 + Math.random() * 24, r = 12 + Math.random() * 10;
+        const gr = c.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, "rgba(220,220,225,0.35)"); gr.addColorStop(1, "rgba(220,220,225,0)");
+        c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
+      }
+      t.refresh(); t.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+    const topoChamine = { x: 4 * T, y: 21.4 * T - 24 };
+    this.time.addEvent({ delay: 260, loop: true, callback: () => {
+      const f = this.add.image(topoChamine.x + Phaser.Math.Between(-2, 2), topoChamine.y, "fumaca")
+        .setScale(0.12).setAlpha(0.8).setAngle(Phaser.Math.Between(0, 360)).setDepth(30 * T);
+      this.tweens.add({ targets: f, y: f.y - Phaser.Math.Between(40, 60), x: f.x + Phaser.Math.Between(10, 24), scale: Phaser.Math.FloatBetween(.5, .75), angle: f.angle + 90, alpha: 0, duration: 3600, ease: "Sine.out", onComplete: () => f.destroy() });
     } });
 
     // janelas acesas da taverna e a placa na porta
@@ -214,6 +228,7 @@ export default class Cais extends CenaMundo {
   get bloqueado() { return super.bloqueado || this.lutaAberta; }
 
   voltouDaLuta(d) {
+    clima(this, "cais");
     if (!d?.fugiu) return;
     this.capitao.setPosition(20 * T, 10 * T);
     this.capitao.direcao = "baixo";
