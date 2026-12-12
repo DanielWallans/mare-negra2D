@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { abrirConfiguracoes } from "../sistemas/Configuracoes.js";
 import { clima } from "../sistemas/Som.js";
 import { tela } from "../tela.js";
 import { gerarArte } from "../arte/index.js";
@@ -23,6 +24,12 @@ export default class CenaMundo extends Phaser.Scene {
     this.hud = criarHud(this);
     this.diaNoite = criarDiaNoite(this, this.cameras.main, { interior });
     this.solidos = this.physics.add.staticGroup();
+    this.input.keyboard.on("keydown-ESC", () => {
+      if (this.config || this.saindo || this.dialogo.aberto || !this.scene.isActive()) return;
+      this.capitao?.setVelocity(0, 0);
+      this.config = abrirConfiguracoes(this, { aoFechar: () => this.time.delayedCall(50, () => { this.config = null; }) });
+    });
+    this.config = null;
     this.input.keyboard.on("keydown-E", () => this.apertarE());
     this.input.keyboard.on("keydown-SPACE", () => this.apertarE());
     this.input.keyboard.on("keydown-ENTER", () => this.apertarE());
@@ -57,12 +64,12 @@ export default class CenaMundo extends Phaser.Scene {
   }
 
   apertarE() {
-    if (this.saindo || !this.scene.isActive()) return;
+    if (this.saindo || this.config || !this.scene.isActive()) return;
     if (this.dialogo.aberto) return this.dialogo.avancar();
     this.interacoes?.usar();
   }
 
-  get bloqueado() { return this.dialogo.aberto || this.saindo; }
+  get bloqueado() { return this.dialogo.aberto || this.saindo || !!this.config; }
 
   atualizarMundo(dt) {
     this.capitao.atualizar(this.teclas, this.bloqueado);

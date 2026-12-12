@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { abrirConfiguracoes } from "../sistemas/Configuracoes.js";
 import { clima } from "../sistemas/Som.js";
 import { tela, cameraDeTela } from "../tela.js";
 import { HEX, FONTE, painel, TITULO } from "../estilo.js";
@@ -32,6 +33,7 @@ export default class Titulo extends Phaser.Scene {
     this.itens = [
       ...(this.save ? [{ t: "Continuar", a: () => this.continuar() }] : []),
       { t: "Novo jogo", a: () => this.pedirNome() },
+      { t: "Configurações", a: () => { this.modal = []; abrirConfiguracoes(this, { depth: 40, aoFechar: () => { this.modal = null; } }); } },
       { t: "Como jogar", a: () => this.mostrarAjuda() },
     ];
     this.sel = 0;
@@ -46,7 +48,7 @@ export default class Titulo extends Phaser.Scene {
     this.pintar();
 
     this.add.text(W / 2, H - 22, "Um jogo de Daniel Wallans  ·  2026", { fontFamily: FONTE, fontSize: "15px", color: HEX.cinza }).setOrigin(.5).setDepth(20);
-    this.add.text(W - 14, H - 22, "WASD andar   E interagir   M som", { fontFamily: FONTE, fontSize: "14px", color: "#6e6a66" }).setOrigin(1, .5).setDepth(20);
+    this.add.text(14, H - 22, "WASD andar   E interagir   Esc configurações   M som", { fontFamily: FONTE, fontSize: "14px", color: "#6e6a66" }).setOrigin(0, .5).setDepth(20);
 
     this.input.keyboard.on("keydown", (e) => {
       if (this.modal) return;
@@ -123,9 +125,20 @@ export default class Titulo extends Phaser.Scene {
     this.modal.push(this.add.rectangle(W / 2, H / 2, W, H, 0x000000, .6).setDepth(40).setInteractive());
     this.modal.push(painel(this, W / 2 - 230, H / 2 - 110, 460, 220, 41));
     this.modal.push(this.add.text(W / 2, H / 2 - 74, "Qual é o seu nome, capitão?", { fontFamily: FONTE, fontSize: "24px", color: HEX.ambar }).setOrigin(.5).setDepth(42));
-    const campo = this.add.dom(W / 2, H / 2 - 10).createFromHTML('<input class="nome" maxlength="16" placeholder="Capitão" />').setDepth(42);
-    this.modal.push(campo);
-    const input = campo.node.querySelector("input");
+    // campo de texto do navegador, posto por cima do canvas (acompanha o tamanho da tela)
+    const input = document.createElement("input");
+    input.className = "nome"; input.maxLength = 16; input.placeholder = "Capitão";
+    const posicionar = () => {
+      const r = this.game.canvas.getBoundingClientRect(), esc = r.height / H;
+      Object.assign(input.style, {
+        position: "fixed", left: r.left + (W / 2) * (r.width / W) + "px", top: r.top + (H / 2 - 10) * esc + "px",
+        transform: `translate(-50%, -50%) scale(${esc})`, transformOrigin: "center", zIndex: 10,
+      });
+    };
+    posicionar();
+    document.body.appendChild(input);
+    window.addEventListener("resize", posicionar);
+    this.modal.push({ destroy: () => { window.removeEventListener("resize", posicionar); input.remove(); } });
     setTimeout(() => input.focus(), 50);
     const ok = this.add.text(W / 2, H / 2 + 62, "[ Zarpar ]", { fontFamily: FONTE, fontSize: "26px", color: HEX.papel }).setOrigin(.5).setDepth(42).setInteractive({ useHandCursor: true });
     this.modal.push(ok);
@@ -157,6 +170,7 @@ export default class Titulo extends Phaser.Scene {
     const linhas = [
       "WASD ou setas  andar   (Shift corre)",
       "E, Espaço ou Enter  conversar, interagir, avançar",
+      "Esc  configurações (volume e resolução)   M  liga/desliga o som",
       "",
       "Na luta, como numa mesa de RPG:",
       "Atacar  D20 + 7, precisa de 15. Acertou, rola D8",
@@ -166,7 +180,7 @@ export default class Titulo extends Phaser.Scene {
       "",
       "Um dia dura 20 minutos: 10 de dia, 10 de noite.",
     ];
-    this.modal.push(this.add.text(W / 2 - 266, H / 2 - 160, linhas.join("\n"), { fontFamily: FONTE, fontSize: "19px", color: HEX.papel, lineSpacing: 8 }).setDepth(42));
+    this.modal.push(this.add.text(W / 2 - 266, H / 2 - 160, linhas.join("\n"), { fontFamily: FONTE, fontSize: "17px", color: HEX.papel, lineSpacing: 6 }).setDepth(42));
     const voltar = this.add.text(W / 2, H / 2 + 160, "[ Voltar ]", { fontFamily: FONTE, fontSize: "22px", color: HEX.ambar }).setOrigin(.5).setDepth(42).setInteractive({ useHandCursor: true });
     this.modal.push(voltar);
     voltar.on("pointerdown", () => this.fecharModal());

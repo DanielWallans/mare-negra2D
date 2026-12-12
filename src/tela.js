@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { lerConfig } from "./config.js";
 
 // Resolução da tela.
 // As cenas são montadas numa tela "lógica" de 540 de altura (a largura acompanha a janela),
@@ -6,7 +7,9 @@ import Phaser from "phaser";
 export const ALTURA = 540;
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
 const janelaW = Math.max(640, window.innerWidth), janelaH = Math.max(360, window.innerHeight);
-export const Z = Math.max(1, (janelaH * dpr) / ALTURA);
+// resolução escolhida nas configurações (automática = a do monitor)
+const escolhida = lerConfig().resolucao;
+export const Z = escolhida === "auto" ? Math.max(1, (janelaH * dpr) / ALTURA) : Number(escolhida) / ALTURA;
 // largura lógica: preenche a janela (sem faixas pretas), entre 16:9 e 21:9
 export const LARGURA = Math.round(Math.min(Math.max((janelaW / janelaH) * ALTURA, 960), 1260));
 export const PIXELS = { w: Math.round(LARGURA * Z), h: Math.round(ALTURA * Z) };

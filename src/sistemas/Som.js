@@ -2,7 +2,17 @@
 // Cada cena pede um "clima" e os sons trocam devagar (crossfade).
 // Tecla M liga e desliga o som.
 
+import { lerConfig } from "../config.js";
+
 let ctx = null, mestre = null, mudo = false;
+let volume = lerConfig().volume / 100; // 0 a 1
+const nivel = () => (mudo ? 0 : volume * 0.5);
+
+// muda o volume geral (0 a 100)
+export function definirVolume(v) {
+  volume = v / 100;
+  if (mestre) mestre.gain.setTargetAtTime(nivel(), ctx.currentTime, 0.05);
+}
 const camadas = {}; // nome -> { gain, parar }
 const ALVO = { mar: 0, chuva: 0, chuvaAbafada: 0, taverna: 0, fogo: 0 };
 
@@ -99,12 +109,12 @@ function aplicar(segundos) {
 
 // Climas de cada lugar: volume de cada camada (0 a 1)
 const CLIMAS = {
-  titulo: { mar: 0.5, chuva: 0.12 },
-  narracao: { mar: 0.3 },
-  final: { mar: 0.35 },
-  taverna: { taverna: 0.45, chuvaAbafada: 0.35, fogo: 0.6, mar: 0.05 },
-  cais: { mar: 0.7, chuva: 0.3 },
-  luta: { mar: 0.9, chuva: 0.4 },
+  titulo: { mar: 0.35, chuva: 0.06 },
+  narracao: { mar: 0.2 },
+  final: { mar: 0.25 },
+  taverna: { taverna: 0.3, chuvaAbafada: 0.25, fogo: 0.4, mar: 0.03 },
+  cais: { mar: 0.45, chuva: 0.15 },
+  luta: { mar: 0.6, chuva: 0.22 },
 };
 
 // Liga o som (precisa de um clique ou tecla antes: regra dos navegadores) e escolhe o clima.
@@ -114,13 +124,13 @@ export function clima(cena, nome, segundos = 1.5) {
   if (!ctx) {
     ctx = cena.sound.context; // o Phaser já cria o AudioContext
     if (!ctx) return;
-    mestre = ctx.createGain(); mestre.gain.value = 0.6; mestre.connect(ctx.destination);
+    mestre = ctx.createGain(); mestre.gain.value = nivel(); mestre.connect(ctx.destination);
     criarCamadas();
     const destravar = () => { if (ctx.state !== "running") ctx.resume(); };
     window.addEventListener("pointerdown", destravar);
     window.addEventListener("keydown", (e) => {
       destravar();
-      if (e.key === "m" || e.key === "M") { mudo = !mudo; mestre.gain.setTargetAtTime(mudo ? 0 : 0.6, ctx.currentTime, 0.1); }
+      if (e.key === "m" || e.key === "M") { mudo = !mudo; mestre.gain.setTargetAtTime(nivel(), ctx.currentTime, 0.1); }
     });
   }
   aplicar(segundos);
