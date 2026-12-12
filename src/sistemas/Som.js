@@ -4,6 +4,8 @@
 
 import { lerConfig } from "../config.js";
 
+// no modo de teste (?teste na URL) o jogo fica sem som, para não incomodar enquanto mexemos nele
+const TESTE = typeof location !== "undefined" && new URLSearchParams(location.search).has("teste");
 let ctx = null, mestre = null, mudo = false;
 let volume = lerConfig().volume / 100; // 0 a 1
 const nivel = () => (mudo ? 0 : volume * 0.5);
@@ -121,6 +123,7 @@ const CLIMAS = {
 export function clima(cena, nome, segundos = 1.5) {
   Object.keys(ALVO).forEach((k) => (ALVO[k] = 0));
   Object.assign(ALVO, CLIMAS[nome] ?? {});
+  if (TESTE) return;
   if (!ctx) {
     ctx = cena.sound.context; // o Phaser já cria o AudioContext
     if (!ctx) return;
