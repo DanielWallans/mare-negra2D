@@ -178,7 +178,7 @@ export default class Titulo extends Phaser.Scene {
       "Beber rum  5 de ouro, +5 de vida",
       "Fugir  D20 + Astúcia, precisa de 12",
       "",
-      "Um dia dura 20 minutos: 10 de dia, 10 de noite.",
+      "O relógio anda: 10 minutos de dia, 10 de noite.",
     ];
     this.modal.push(this.add.text(W / 2 - 266, H / 2 - 160, linhas.join("\n"), { fontFamily: FONTE, fontSize: "17px", color: HEX.papel, lineSpacing: 6 }).setDepth(42));
     const voltar = this.add.text(W / 2, H / 2 + 160, "[ Voltar ]", { fontFamily: FONTE, fontSize: "22px", color: HEX.ambar }).setOrigin(.5).setDepth(42).setInteractive({ useHandCursor: true });

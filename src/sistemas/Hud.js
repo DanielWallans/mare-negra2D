@@ -1,6 +1,6 @@
 import { HEX, FONTE, painel } from "../estilo.js";
 import { tela } from "../tela.js";
-import { textoHora, diaAtual, ehNoite } from "./DiaNoite.js";
+import { textoHora } from "./DiaNoite.js";
 
 // Canto de cima: vida (corações), ouro e relógio.
 export function criarHud(cena) {
@@ -27,7 +27,7 @@ export function criarHud(cena) {
       ouro.setText(`Ouro ${cap.ouro}`);
     },
     relogio() {
-      relogio.setText(`${ehNoite(cena.registry) ? "Noite" : "Dia"} ${diaAtual(cena.registry)}  ${textoHora(cena.registry)}`);
+      relogio.setText(textoHora(cena.registry));
     },
   };
   hud.atualizar();
