@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { HEX, FONTE, painel } from "../estilo.js";
+import { tela, cameraDeTela } from "../tela.js";
+import { HEX, FONTE, painel, TITULO } from "../estilo.js";
 import { gerarArte } from "../arte/index.js";
 import { carregarHD } from "../arte/hd.js";
 import { novoCapitao } from "../regras.js";
@@ -13,13 +14,14 @@ export default class Titulo extends Phaser.Scene {
 
   create() {
     gerarArte(this);
-    const W = this.scale.width, H = this.scale.height;
+    const { W, H } = tela();
+    cameraDeTela(this.cameras.main);
     this.W = W; this.H = H;
     this.tempo = 0;
     this.desenharFundo();
 
     // logo
-    const logo = this.add.text(W / 2, 112, "MARÉ NEGRA", { fontFamily: FONTE, fontSize: "88px", color: HEX.ambar, fontStyle: "bold", stroke: "#1c120c", strokeThickness: 10 })
+    const logo = this.add.text(W / 2, 112, "MARÉ NEGRA", { fontFamily: TITULO, fontSize: "92px", color: HEX.ambar, stroke: "#1c120c", strokeThickness: 10 })
       .setOrigin(.5).setShadow(0, 6, "#000000", 0, true, true).setDepth(20);
     this.tweens.add({ targets: logo, y: 118, duration: 2400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.add.text(W / 2, 178, "A Lenda do Kraken de Sal Negro", { fontFamily: FONTE, fontSize: "24px", color: HEX.papel, stroke: "#1c120c", strokeThickness: 6 }).setOrigin(.5).setDepth(20);

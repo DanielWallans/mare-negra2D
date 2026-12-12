@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { COR } from "./estilo.js";
+import { PIXELS } from "./tela.js";
 import Titulo from "./cenas/Titulo.js";
 import { Prologo, Final } from "./cenas/Narracao.js";
 import Taverna from "./cenas/Taverna.js";
@@ -12,8 +13,8 @@ const iniciar = () => {
   const jogo = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "jogo",
-    width: 960,
-    height: 540,
+    width: PIXELS.w,
+    height: PIXELS.h,
     backgroundColor: COR.fundo,
     dom: { createContainer: true },
     // ?teste: roda com timer em vez de requestAnimationFrame (para testar com a janela escondida)
@@ -27,5 +28,5 @@ const iniciar = () => {
 };
 
 // espera as fontes, senão o primeiro texto aparece na fonte padrão
-const fontes = document.fonts ? Promise.all([document.fonts.load("20px 'Pixelify Sans'"), document.fonts.load("bold 20px 'Pixelify Sans'")]).catch(() => {}) : Promise.resolve();
+const fontes = document.fonts ? Promise.all([document.fonts.load("20px 'Spectral'"), document.fonts.load("bold 20px 'Spectral'"), document.fonts.load("20px 'IM Fell English SC'")]).catch(() => {}) : Promise.resolve();
 Promise.race([fontes, new Promise((ok) => setTimeout(ok, 2500))]).then(iniciar);

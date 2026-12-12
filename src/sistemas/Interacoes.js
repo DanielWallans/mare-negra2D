@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { HEX, FONTE } from "../estilo.js";
+import { Z } from "../tela.js";
 
 // alvos: [{ x, y, raio, rotulo, acao }]. Mostra "E rotulo" sobre o alvo mais perto da frente do capitão.
 export function criarInteracoes(cena, capitao, alvos) {
@@ -24,7 +25,7 @@ export function criarInteracoes(cena, capitao, alvos) {
       aviso.setVisible(!!perto);
       if (perto) {
         // posição do alvo convertida para a tela (o aviso fica na câmera da interface)
-        const sx = (perto.x - cam.worldView.x) * cam.zoom, sy = (perto.y - (perto.altura ?? 26) - cam.worldView.y) * cam.zoom;
+        const sx = (perto.x - cam.worldView.x) * cam.zoom / Z, sy = (perto.y - (perto.altura ?? 26) - cam.worldView.y) * cam.zoom / Z;
         aviso.setText(`E  ${perto.rotulo}`).setPosition(sx, sy);
       }
     },

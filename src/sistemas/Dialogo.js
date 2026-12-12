@@ -1,10 +1,11 @@
 import { ehHD } from "../arte/hd.js";
+import { tela } from "../tela.js";
 import { HEX, FONTE, painel } from "../estilo.js";
 
 // Caixa de diálogo: retrato, nome, texto letra a letra e escolhas.
 // falas: [{ quem, retrato?, texto, escolhas?: [{ texto, acao }] }]
 export function criarDialogo(cena) {
-  const W = cena.scale.width, H = cena.scale.height;
+  const { W, H } = tela();
   const D = 9500;
   const caixaY = H - 170;
   const fundo = painel(cena, 24, caixaY, W - 48, 150, D);

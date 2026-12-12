@@ -13,8 +13,10 @@ export const COR = {
 export const HEX = {
   ambar: "#f0c04a", papel: "#efe6d2", cinza: "#a29d96", sangue: "#e06a52", verde: "#7fc89a", madeira: "#a87245", escuro: "#1c120c",
 };
-export const FONTE = "'Pixelify Sans', sans-serif";
-export const MONO = "'Silkscreen', monospace";
+// texto: serifada de livro antigo; títulos: letras gravadas, clima de história de terror do mar
+export const FONTE = "'Spectral', Georgia, serif";
+export const TITULO = "'IM Fell English SC', Georgia, serif";
+export const MONO = "'Spectral', Georgia, serif";
 
 export function texto(cena, x, y, t, tam = 22, cor = HEX.papel, extra = {}) {
   return cena.add.text(x, y, t, { fontFamily: FONTE, fontSize: tam + "px", color: cor, ...extra });

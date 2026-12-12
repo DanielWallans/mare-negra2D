@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { tela, cameraDeTela } from "../tela.js";
 import { HEX, FONTE, painel } from "../estilo.js";
 import { gerarArte } from "../arte/index.js";
 import { criarDado } from "../sistemas/Dado3D.js";
@@ -14,7 +15,8 @@ export default class Luta extends Phaser.Scene {
 
   create() {
     gerarArte(this);
-    const W = this.scale.width, H = this.scale.height;
+    const { W, H } = tela();
+    cameraDeTela(this.cameras.main);
     this.W = W; this.H = H;
     this.krakenVida = KRAKEN_VIDA;
     this.ocupado = true;

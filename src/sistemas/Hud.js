@@ -1,9 +1,10 @@
 import { HEX, FONTE, painel } from "../estilo.js";
+import { tela } from "../tela.js";
 import { textoHora, diaAtual, ehNoite } from "./DiaNoite.js";
 
 // Canto de cima: vida (corações), ouro e relógio.
 export function criarHud(cena) {
-  const W = cena.scale.width;
+  const { W } = tela();
   const D = 9000;
   painel(cena, 14, 12, 250, 62, D);
   const nome = cena.add.text(30, 22, "", { fontFamily: FONTE, fontSize: "18px", color: HEX.ambar }).setDepth(D + 1);

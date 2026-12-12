@@ -17,6 +17,7 @@ uniform float uQtd;
 uniform vec3 uLuzes[${MAX_LUZES}];
 uniform vec2 uCam;
 uniform float uNevoa;
+uniform float uZoom;
 
 // ruído suave para a neblina
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -54,7 +55,7 @@ void main() {
   vec3 final = base + quente;
 
   // neblina andando devagar (presa ao mundo, não à tela)
-  vec2 mundo = (pos + uCam) / 160.0;
+  vec2 mundo = (pos + uCam) / (80.0 * uZoom); // em pixels do mundo, igual em qualquer tela
   float n = fbm(mundo + vec2(uTempo * 0.035, uTempo * 0.012));
   n = smoothstep(0.35, 0.85, n * 0.7 + fbm(mundo * 0.5 - vec2(uTempo * 0.02, 0.0)) * 0.5);
   vec3 corNevoa = mix(vec3(0.42, 0.50, 0.60), vec3(0.75, 0.62, 0.45), clamp(luz, 0.0, 1.0)) * (0.35 + 0.65 * dot(uTom, vec3(0.33)));
@@ -81,6 +82,7 @@ export class LuzPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline 
     this.luzes = [];
     this.cam = [0, 0];
     this.nevoa = 0.3;
+    this.zoom = 2;
   }
   onPreRender() {
     this.set2f("uRes", this.renderer.width, this.renderer.height);
@@ -92,6 +94,7 @@ export class LuzPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPipeline 
     this.set1f("uQtd", n);
     this.set2f("uCam", this.cam[0], -this.cam[1]);
     this.set1f("uNevoa", this.nevoa);
+    this.set1f("uZoom", this.zoom);
     const arr = new Float32Array(MAX_LUZES * 3);
     for (let i = 0; i < n; i++) arr.set(this.luzes[i], i * 3);
     this.set3fv("uLuzes", arr);
@@ -167,6 +170,7 @@ export function criarDiaNoite(cena, camera, { interior = false } = {}) {
       pipe.luzForca = forca;
       const z = camera.zoom, v = camera.worldView;
       pipe.cam = [v.x * z, v.y * z];
+      pipe.zoom = z;
       pipe.nevoa = interior ? 0.10 : 0.26;
       pipe.luzes = fontes.map((f) => [(f.x - v.x) * z, (f.y - v.y) * z, f.raio * z]);
     },

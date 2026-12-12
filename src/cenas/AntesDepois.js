@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { HEX, FONTE, painel } from "../estilo.js";
+import { tela, cameraDeTela } from "../tela.js";
+import { HEX, FONTE, painel, TITULO } from "../estilo.js";
 import { novoCapitao } from "../regras.js";
 import { gerarArte } from "../arte/index.js";
 import { criarDado } from "../sistemas/Dado3D.js";
@@ -22,9 +23,10 @@ export default class AntesDepois extends Phaser.Scene {
 
   create() {
     gerarArte(this);
-    const W = this.scale.width, H = this.scale.height;
+    const { W, H } = tela();
+    cameraDeTela(this.cameras.main);
     this.cameras.main.setBackgroundColor("#0b0f14").fadeIn(700, 0, 0, 0);
-    this.add.text(W / 2, 46, "Antes e depois", { fontFamily: FONTE, fontSize: "44px", color: HEX.ambar, stroke: "#1c120c", strokeThickness: 8 }).setOrigin(.5);
+    this.add.text(W / 2, 46, "Antes e depois", { fontFamily: TITULO, fontSize: "44px", color: HEX.ambar, stroke: "#1c120c", strokeThickness: 8 }).setOrigin(.5);
 
     // antes: o terminal
     const bx = 40, by = 120, bw = 420, bh = 320;
