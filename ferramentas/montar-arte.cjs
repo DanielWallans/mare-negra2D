@@ -43,7 +43,7 @@ for (const [chave, folha, caixa, lw, lh] of OBJ) {
 
 // personagens: folha 3x3 (frente, costas, lado) x (parado, passo, passo) -> 9 quadros de 16x24 do mundo
 const caixasDe = (png) => JSON.parse(require("child_process").execFileSync(process.execPath, [path.join(__dirname, "caixas.cjs"), png], { env: process.env }).toString());
-for (const chave of ["capitao", "taverneiro", "anne", "barbacinza"]) {
+for (const chave of ["capitao", "taverneiro", "anne", "barbacinza", "garcom", "bebado", "pescador", "vigia"]) {
   const arq = path.join(RAIZ, chave + "-sheet.png"), src = ler(chave + "-sheet.png");
   let cx = caixasDe(arq).sort((a, b) => a[1] - b[1]);
   const linhas = [cx.slice(0, 3), cx.slice(3, 6), cx.slice(6, 9)].map((l) => l.sort((a, b) => a[0] - b[0]));
@@ -76,6 +76,19 @@ function semEmenda(p) {
     for (let k = 0; k < 4; k++) q.data[i + k] = p.data[i + k] * (1 - w) + p.data[j + k] * w;
   }
   return q;
+}
+
+// quadros de animação soltos: [chave, folha, caixas, largura e altura do quadro no mundo]
+const QUADROS = [
+  ["fogo", "fogo-sheet.png", [[2,25,23,39],[33,22,23,42],[63,31,24,33],[93,24,24,40]], 12, 20],
+  ["chama", "fogo-sheet.png", [[8,78,11,26],[39,82,10,22],[70,85,10,19],[100,79,10,25]], 4, 9],
+];
+for (const [chave, arq, cx, lw, lh] of QUADROS) {
+  const src = ler(arq), QW = lw * HD, QH = lh * HD, alt = Math.max(...cx.map((c) => c[3])), esc = Math.min(QH / alt, QW / Math.max(...cx.map((c) => c[2])));
+  const folha = new PNG({ width: QW * cx.length, height: QH });
+  cx.forEach((c, i) => { const w = Math.max(1, Math.round(c[2] * esc)), h = Math.max(1, Math.round(c[3] * esc)); colar(folha, reduzir(src, c, w, h), i * QW + Math.floor((QW - w) / 2), QH - h); });
+  gravar(folha, chave);
+  lista[chave] = [lw * cx.length, lh, lw, lh];
 }
 
 // tiles: cada célula da folha tem 128 px -> 16 px do mundo (32 px HD)

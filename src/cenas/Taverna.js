@@ -1,7 +1,7 @@
 import CenaMundo from "./CenaMundo.js";
 import { TILE, T } from "../arte/tiles.js";
 import { criarMapa, objeto } from "../sistemas/Mapa.js";
-import { criarCapitao, criarNpc } from "../sistemas/Capitao.js";
+import { criarCapitao, criarNpc, passear } from "../sistemas/Capitao.js";
 import { criarInteracoes } from "../sistemas/Interacoes.js";
 import { beberRum } from "../regras.js";
 import { FALAS } from "../historia.js";
@@ -70,6 +70,8 @@ export default class Taverna extends CenaMundo {
 
     // lareira na parede da direita
     objeto(this, s, "lareira", 17.5 * T, 4 * T, { base: [32, 10] });
+    // fogo animado por cima da boca da lareira
+    this.add.sprite(17.5 * T, 4 * T - 2, "fogo").setOrigin(.5, 1).play("fogo").setDepth(4 * T + 1);
     luz(17.5 * T, 3.4 * T, 70);
 
     // quadro de recompensa na parede
@@ -90,7 +92,8 @@ export default class Taverna extends CenaMundo {
       objeto(this, s, "cadeira", x + 18, y - 2, { base: [8, 5], flip: true });
       objeto(this, s, "mesa", x, y + 4, { base: [26, 8], ergue: 2 });
       objeto(this, null, "cadeira", x, y + 16, { base: false });
-      luz(x - 8, y - 20, 52); // a vela já vem desenhada na mesa
+      this.add.sprite(x - 3.5, y - 15, "chama").setOrigin(.5, 1).play({ key: "chama", startFrame: Math.floor(x) % 4 }).setDepth(y + 6);
+      luz(x - 4, y - 18, 52);
     };
     mesa(6 * T, 9 * T);
     mesa(13 * T, 8 * T);
@@ -105,6 +108,15 @@ export default class Taverna extends CenaMundo {
     objeto(this, s, "caixa", 19.4 * T, 13.8 * T);
     objeto(this, s, "estante", 20 * T, 7.5 * T, { base: [18, 8] });
 
+    // chama mexendo na vela do balcão
+    this.add.sprite(8.6 * T, balcao - 7, "chama").setOrigin(.5, 1).play("chama").setDepth(5 * T + 3);
+
+    // lamparinas, lanternas na parede e um vaso
+    this.add.image(3.2 * T, balcao, "obj-lamparina").setOrigin(.5, 1).setDepth(5 * T + 2);
+    luz(3.2 * T, balcao - 6, 40);
+    for (const x of [10.5, 15.5]) { this.add.image(x * T, 2.9 * T, "obj-lanternaParede").setOrigin(.5, 1).setDepth(-40); luz(x * T, 2.5 * T, 48); }
+    objeto(this, s, "vaso", 20.4 * T, 5.4 * T);
+
     // janelas: um pouco de luar entrando
     luz(3.5 * T, 1.4 * T, 30); luz(13.5 * T, 1.4 * T, 30); luz(19.5 * T, 1.4 * T, 30);
   }
@@ -115,10 +127,18 @@ export default class Taverna extends CenaMundo {
     this.anne = criarNpc(this, "anne", 13 * T + 20, 8 * T - 1, this.solidos);
     this.anne.play("anne-parado-lado"); this.anne.setFlipX(true);
     this.barbacinza = criarNpc(this, "barbacinza", 16 * T, 5.6 * T, this.solidos);
+    // Rosa, a garçonete, anda entre as mesas
+    this.garcom = criarNpc(this, "garcom", 9 * T, 7 * T, null);
+    passear(this, this.garcom, [[9 * T, 7 * T], [11 * T, 10 * T], [17.5 * T, 9.5 * T], [12 * T, 13 * T], [8 * T, 11.5 * T]]);
+    // o marujo bêbado encostado no balcão, balançando
+    this.bebado = criarNpc(this, "bebado", 9.6 * T, 6.7 * T, this.solidos);
+    this.bebado.play("bebado-parado-cima");
+    this.tweens.add({ targets: this.bebado, angle: { from: -4, to: 4 }, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.inOut" });
   }
 
   criarAlvos() {
     const f = this.flags;
+    const t = this, sortear = (l) => l[Math.floor(Math.random() * l.length)];
     const conversa = (npc, falas) => { npc.olharPara(this.capitao); this.dialogo.abrir(falas); };
     this.interacoes = criarInteracoes(this, this.capitao, [
       { x: 6 * T, y: 6 * T, raio: 26, rotulo: "Falar com Bartolomeu", altura: 30, acao: () => this.falarTaverneiro() },
@@ -128,6 +148,8 @@ export default class Taverna extends CenaMundo {
       { x: this.barbacinza.x, y: this.barbacinza.y, raio: 22, rotulo: "Falar com Barbacinza", acao: () => {
         conversa(this.barbacinza, f.barba ? FALAS.barbacinzaDepois : FALAS.barbacinza); f.barba = true;
       } },
+      { get x() { return t.garcom.x; }, get y() { return t.garcom.y; }, raio: 22, rotulo: "Falar com Rosa", acao: () => conversa(this.garcom, sortear(FALAS.garcom)) },
+      { x: this.bebado.x, y: this.bebado.y, raio: 22, rotulo: "Falar com o marujo", acao: () => conversa(this.bebado, sortear(FALAS.bebado)) },
       { x: 13.5 * T, y: 3.4 * T, raio: 20, rotulo: "Ler o quadro", altura: 34, acao: () => { f.quadro = true; this.dialogo.abrir(FALAS.quadro); } },
       { x: 17.5 * T, y: 4.6 * T, raio: 18, rotulo: "Esquentar no fogo", acao: () => this.dialogo.abrir(FALAS.lareira) },
       { x: 2.6 * T, y: 13 * T, raio: 18, rotulo: "Olhar o barril", acao: () => this.dialogo.abrir(FALAS.barril) },

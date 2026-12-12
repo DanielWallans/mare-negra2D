@@ -27,14 +27,26 @@ export function aplicarHD(cena) {
     }
     hd.add(k);
     refazerAnimacoes(cena, k);
+    if (q && !cena.anims.exists(`${k}-parado-baixo`) && lista[k][1] === 24) animarPersonagem(cena, k);
   }
+}
+
+// personagens que só existem na arte nova: mesmas animações dos outros (parado e andando, 3 direções)
+function animarPersonagem(cena, k) {
+  const anim = (nome, frames, fps) => cena.anims.create({ key: `${k}-${nome}`, frames: frames.map((f) => ({ key: k, frame: f })), frameRate: fps, repeat: -1 });
+  anim("parado-baixo", [0], 1); anim("parado-cima", [3], 1); anim("parado-lado", [6], 1);
+  anim("andar-baixo", [1, 0, 2, 0], 6); anim("andar-cima", [4, 3, 5, 3], 6); anim("andar-lado", [7, 6, 8, 6], 6);
 }
 
 // as animações guardam os quadros da textura antiga: monta de novo com a nova
 function refazerAnimacoes(cena, k) {
   for (const a of [...cena.anims.anims.values()]) {
     if (a.frames[0]?.textureKey !== k) continue;
-    const cfg = { key: a.key, frames: a.frames.map((f) => ({ key: k, frame: f.textureFrame })), frameRate: a.frameRate, repeat: a.repeat };
+    let quadros = a.frames.map((f) => f.textureFrame);
+    // animação que passava por todos os quadros em ordem (0, 1, 2...): usa todos os quadros novos
+    const total = cena.textures.get(k).frameTotal - 1;
+    if (quadros.every((q, i) => q === i) && total > quadros.length) quadros = [...Array(total).keys()];
+    const cfg = { key: a.key, frames: quadros.map((q) => ({ key: k, frame: q })), frameRate: a.frameRate, repeat: a.repeat };
     cena.anims.remove(a.key);
     cena.anims.create(cfg);
   }

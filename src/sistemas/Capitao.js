@@ -44,6 +44,7 @@ export function criarCapitao(cena, x, y, chave = "capitao") {
 
 export function criarNpc(cena, chave, x, y, solidos) {
   const n = cena.add.sprite(x, y, chave, 0).setOrigin(.5, 1).setDepth(y);
+  n.chave = chave;
   n.play(`${chave}-parado-baixo`);
   if (solidos) solidos.add(cena.add.zone(x, y - 3, 12, 6));
   // respira: sobe e desce 1 pixel
@@ -54,6 +55,29 @@ export function criarNpc(cena, chave, x, y, solidos) {
     else { n.play(`${chave}-parado-${dy < 0 ? "cima" : "baixo"}`); n.setFlipX(false); }
   };
   return n;
+}
+
+// NPC que anda entre pontos, para um pouco em cada um e para de andar durante a conversa.
+export function passear(cena, npc, pontos, { velocidade = 26, espera = [1500, 3500] } = {}) {
+  let i = 0, tween = null;
+  const proximo = () => {
+    if (!npc.active) return;
+    if (cena.dialogo?.aberto) { cena.time.delayedCall(500, proximo); return; }
+    i = (i + 1) % pontos.length;
+    const [x, y] = pontos[i], dx = x - npc.x, dy = y - npc.y;
+    const dir = Math.abs(dx) > Math.abs(dy) ? "lado" : dy < 0 ? "cima" : "baixo";
+    npc.andando = [dir, dir === "lado" && dx < 0];
+    npc.setFlipX(npc.andando[1]);
+    npc.play(`${npc.chave}-andar-${dir}`, true);
+    tween = cena.tweens.add({
+      targets: npc, x, y, duration: (Math.hypot(dx, dy) / velocidade) * 1000,
+      onUpdate: () => { npc.setDepth(npc.y); if (cena.dialogo?.aberto) tween.pause(); },
+      onComplete: () => { npc.play(`${npc.chave}-parado-${dir}`); cena.time.delayedCall(Phaser.Math.Between(...espera), proximo); },
+    });
+  };
+  // volta a andar quando a conversa acaba
+  cena.events.on("update", () => { if (tween?.isPaused() && !cena.dialogo?.aberto) { tween.resume(); npc.setFlipX(npc.andando[1]); npc.play(`${npc.chave}-andar-${npc.andando[0]}`, true); } });
+  cena.time.delayedCall(Phaser.Math.Between(...espera), proximo);
 }
 
 export function criarTeclas(cena) {

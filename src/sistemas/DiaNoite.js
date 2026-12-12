@@ -2,7 +2,7 @@ import Phaser from "phaser";
 
 // Um dia inteiro dura 20 minutos de jogo: 10 de dia (6h às 18h) e 10 de noite (18h às 6h).
 export const DURACAO_DIA = 20 * 60; // segundos
-const MAX_LUZES = 16;
+const MAX_LUZES = 32; // o cais tem muitas lanternas
 
 const FRAG = `
 precision mediump float;
@@ -156,7 +156,8 @@ export function criarDiaNoite(cena, camera, { interior = false } = {}) {
   const fontes = []; // { x, y, raio } em coordenadas do mundo
 
   return {
-    luz(x, y, raio) { fontes.push({ x, y, raio }); },
+    // devolve a luz: dá para mover (x, y) depois, como a lanterna do vigia
+    luz(x, y, raio) { const l = { x, y, raio }; fontes.push(l); return l; },
     atualizar(dt, parado = false) {
       if (!parado) cena.registry.set("relogio", (cena.registry.get("relogio") ?? 0) + dt / 1000);
       if (!pipe) return;

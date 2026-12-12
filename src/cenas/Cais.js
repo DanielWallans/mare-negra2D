@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import CenaMundo from "./CenaMundo.js";
 import { TILE, T } from "../arte/tiles.js";
 import { criarMapa, objeto } from "../sistemas/Mapa.js";
-import { criarCapitao } from "../sistemas/Capitao.js";
+import { criarCapitao, criarNpc, passear } from "../sistemas/Capitao.js";
 import { criarInteracoes } from "../sistemas/Interacoes.js";
 import { ehNoite } from "../sistemas/DiaNoite.js";
 import { FALAS } from "../historia.js";
@@ -64,6 +64,7 @@ export default class Cais extends CenaMundo {
     this.physics.add.collider(this.capitao, camada);
     this.seguir(this.capitao, largura, altura);
 
+    this.criarGente();
     this.criarAlvos();
     this.events.off("resume");
     this.events.on("resume", (_s, d) => this.voltouDaLuta(d));
@@ -116,6 +117,18 @@ export default class Cais extends CenaMundo {
     objeto(this, null, "corda", 16.4 * T, 3.4 * T, { base: false, depth: -30 });
     objeto(this, s, "caixa", 23.6 * T, 2.8 * T);
 
+    // rua: árvores secas, bancos, postes de luz, poço e armadilhas de lagosta
+    objeto(this, s, "arvoreSeca", 1 * T, 26.6 * T, { base: [8, 5] });
+    objeto(this, s, "pinheiro", 28.3 * T, 24.5 * T, { base: [8, 5] });
+    objeto(this, s, "arvoreSeca", 27.6 * T, 28 * T, { base: [8, 5] });
+    objeto(this, s, "banco", 11 * T, 26.9 * T, { base: [22, 5] });
+    objeto(this, s, "bancoPedra", 22 * T, 26.9 * T, { base: [22, 5] });
+    for (const x of [16, 25]) { objeto(this, s, "posteDuplo", x * T, 25.4 * T, { base: [6, 4] }); luz(x * T, 23.6 * T, 66); }
+    objeto(this, s, "poco", 16 * T, 23.2 * T, { base: [24, 8] });
+    objeto(this, s, "armadilhas", 23 * T, 19.8 * T, { base: [22, 6] });
+    objeto(this, s, "vaso", 5 * T, 25.9 * T, { base: [6, 3] });
+    for (const x of [2.6, 12.4]) { this.add.image(x * T, 23.4 * T, "obj-lanternaParede").setOrigin(.5, 1).setDepth(25 * T); luz(x * T, 22.9 * T, 40); }
+
     // botes balançando na água
     this.botes = [[10, 12], [26, 9], [7, 6]].map(([x, y]) => {
       const b = this.add.image(x * T, y * T, "obj-bote").setDepth(-20);
@@ -139,8 +152,24 @@ export default class Cais extends CenaMundo {
     } });
   }
 
+  criarGente() {
+    // Tomé pesca na beira do píer, olhando a água
+    this.pescador = criarNpc(this, "pescador", 21.6 * T, 10.5 * T, this.solidos);
+    this.pescador.play("pescador-parado-lado");
+    // o vigia faz a ronda pela rua com a lanterna (a luz anda junto)
+    this.vigia = criarNpc(this, "vigia", 4 * T, 27.8 * T, null);
+    passear(this, this.vigia, [[4 * T, 27.8 * T], [13.5 * T, 27.8 * T], [19.5 * T, 24.5 * T], [19.5 * T, 21 * T], [25.5 * T, 21 * T], [25.5 * T, 27.8 * T]], { velocidade: 22 });
+    const lanterna = this.diaNoite.luz(this.vigia.x, this.vigia.y, 50);
+    this.events.on("update", () => { lanterna.x = this.vigia.x + (this.vigia.flipX ? -5 : 5); lanterna.y = this.vigia.y - 12; });
+  }
+
   criarAlvos() {
+    const sortear = (l) => l[Math.floor(Math.random() * l.length)];
+    const conversa = (npc, falas) => { npc.olharPara(this.capitao); this.dialogo.abrir(falas); };
+    const vigia = this.vigia;
     this.interacoes = criarInteracoes(this, this.capitao, [
+      { x: this.pescador.x, y: this.pescador.y, raio: 22, rotulo: "Falar com Tomé", acao: () => conversa(this.pescador, sortear(FALAS.pescador)) },
+      { get x() { return vigia.x; }, get y() { return vigia.y; }, raio: 22, rotulo: "Falar com o vigia", acao: () => conversa(vigia, sortear(FALAS.vigia)) },
       { x: PORTA.x, y: PORTA.y + 6, raio: 20, rotulo: "Entrar na Âncora Torta", acao: () => this.irPara("Taverna", {}) },
       { x: SINO.x, y: SINO.y + 14, raio: 22, rotulo: "Tocar o sino", altura: 30, acao: () => this.perguntarSino() },
       { x: 9 * T, y: 26.2 * T, raio: 14, rotulo: "Ler a placa", acao: () => this.dialogo.abrir(FALAS.placa) },
