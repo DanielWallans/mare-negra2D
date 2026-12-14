@@ -1,6 +1,6 @@
 // Configurações do jogador, guardadas no navegador.
 const CHAVE = "mare-negra-config";
-const PADRAO = { volume: 30, resolucao: "auto" };
+const PADRAO = { volume: 30, musica: 60, efeitos: 80, resolucao: "auto" };
 
 export const RESOLUCOES = [
   { id: "auto", nome: "Automática" },

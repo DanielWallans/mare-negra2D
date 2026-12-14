@@ -1,19 +1,34 @@
-// Sons de ambiente feitos na hora com Web Audio (sem arquivos): mar, chuva e taverna.
-// Cada cena pede um "clima" e os sons trocam devagar (crossfade).
+// Todo o som do jogo, feito na hora com Web Audio (sem arquivos de áudio).
+// Três canais, cada um com seu volume, que se juntam no volume geral:
+//   ambiente (mar, chuva, taverna)   música (Musica.js)   efeitos (Efeitos.js)
+// Cada cena pede um "clima": o ambiente e a música trocam devagar (crossfade).
 // Tecla M liga e desliga o som.
 
 import { lerConfig } from "../config.js";
+import { criarTocador } from "./Musica.js";
+import { criarReverb } from "./Instrumentos.js";
 
-// no modo de teste (?teste na URL) o jogo fica sem som, para não incomodar enquanto mexemos nele
+// no modo de teste (?teste na URL) o som é montado, mas fica mudo, para não incomodar enquanto mexemos no jogo
 const TESTE = typeof location !== "undefined" && new URLSearchParams(location.search).has("teste");
 let ctx = null, mestre = null, mudo = false;
-let volume = lerConfig().volume / 100; // 0 a 1
-const nivel = () => (mudo ? 0 : volume * 0.5);
+let canalMusica = null, canalEfeitos = null, tocador = null;
+const cfg = lerConfig();
+const vol = { geral: cfg.volume / 100, musica: cfg.musica / 100, efeitos: cfg.efeitos / 100 }; // 0 a 1
+const nivel = () => (mudo || TESTE ? 0 : vol.geral * 0.5);
 
-// muda o volume geral (0 a 100)
-export function definirVolume(v) {
-  volume = v / 100;
-  if (mestre) mestre.gain.setTargetAtTime(nivel(), ctx.currentTime, 0.05);
+// muda um volume (0 a 100). tipo: "geral", "musica" ou "efeitos"
+export function definirVolume(v, tipo = "geral") {
+  vol[tipo] = v / 100;
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  mestre.gain.setTargetAtTime(nivel(), t, 0.05);
+  canalMusica.gain.setTargetAtTime(vol.musica * 0.55, t, 0.05);
+  canalEfeitos.gain.setTargetAtTime(vol.efeitos, t, 0.05);
+}
+
+// para os efeitos sonoros: o contexto e o canal de efeitos (ou null se o som ainda não ligou)
+export function audio() {
+  return ctx ? { ctx, efeitos: canalEfeitos } : null;
 }
 const camadas = {}; // nome -> { gain, parar }
 const ALVO = { mar: 0, chuva: 0, chuvaAbafada: 0, taverna: 0, fogo: 0 };
@@ -109,6 +124,12 @@ function aplicar(segundos) {
   }
 }
 
+// Música de cada lugar (e o volume dela ali)
+const MUSICA_DO_CLIMA = {
+  titulo: ["mar", 1], narracao: ["mar", 0.8], cais: ["mar", 0.8],
+  taverna: ["taverna", 0.75], luta: ["luta", 1], final: ["final", 1],
+};
+
 // Climas de cada lugar: volume de cada camada (0 a 1)
 const CLIMAS = {
   titulo: { mar: 0.35, chuva: 0.06 },
@@ -123,12 +144,20 @@ const CLIMAS = {
 export function clima(cena, nome, segundos = 1.5) {
   Object.keys(ALVO).forEach((k) => (ALVO[k] = 0));
   Object.assign(ALVO, CLIMAS[nome] ?? {});
-  if (TESTE) return;
   if (!ctx) {
     ctx = cena.sound.context; // o Phaser já cria o AudioContext
     if (!ctx) return;
     mestre = ctx.createGain(); mestre.gain.value = nivel(); mestre.connect(ctx.destination);
     criarCamadas();
+    // música: passa por um eco de salão para soar mais cheia
+    canalMusica = ctx.createGain(); canalMusica.gain.value = vol.musica * 0.55;
+    const eco = criarReverb(ctx), ecoVolume = ctx.createGain(); ecoVolume.gain.value = 0.35;
+    const seco = ctx.createGain();
+    seco.connect(canalMusica); seco.connect(eco); eco.connect(ecoVolume).connect(canalMusica);
+    canalMusica.connect(mestre);
+    tocador = criarTocador(ctx, seco);
+    canalEfeitos = ctx.createGain(); canalEfeitos.gain.value = vol.efeitos;
+    canalEfeitos.connect(mestre);
     const destravar = () => { if (ctx.state !== "running") ctx.resume(); };
     window.addEventListener("pointerdown", destravar);
     window.addEventListener("keydown", (e) => {
@@ -137,4 +166,12 @@ export function clima(cena, nome, segundos = 1.5) {
     });
   }
   aplicar(segundos);
+  const [musica, quanto] = MUSICA_DO_CLIMA[nome] ?? [null, 1];
+  tocador.tocar(musica, quanto);
 }
+
+// para conferir nos testes qual música está tocando
+export function musicaAtual() { return tocador?.nome ?? null; }
+
+// só no modo de desenvolvimento: deixa conferir o som pelo console do navegador
+if (import.meta.env.DEV && typeof window !== "undefined") window.__som = { musicaAtual, audio };

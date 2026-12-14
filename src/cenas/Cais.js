@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { somSino, somAgua } from "../sistemas/Efeitos.js";
 import { falasTome, falasVigia, marcarNpc } from "../sistemas/Missoes.js";
 import { clima } from "../sistemas/Som.js";
 import CenaMundo from "./CenaMundo.js";
@@ -208,6 +209,8 @@ export default class Cais extends CenaMundo {
     this.lutaAberta = true;
     this.capitao.setVelocity(0, 0);
     this.tweens.add({ targets: this.sino, angle: { from: -4, to: 4 }, duration: 160, yoyo: true, repeat: 5 });
+    // DONG. DONG. DONG.
+    [0, 700, 1400].forEach((ms) => this.time.delayedCall(ms, somSino));
     this.dialogo.abrir(FALAS.sinoToca, () => {
       this.cameras.main.shake(1400, .006);
       if (!this.tentaculos) {
@@ -260,6 +263,7 @@ export default class Cais extends CenaMundo {
     const t = this.add.sprite(x + 2.6 * T, y - 1.5 * T, "tentaculo").setOrigin(.5, 1).setDepth(y + 20).setScale(.5, 0).setFlipX(true);
     t.play("tentaculo");
     this.tweens.add({ targets: t, scaleY: .5, duration: 700, ease: "Back.out" });
+    somAgua();
     this.tentaculos = [t];
     this.dialogo.abrir(FALAS.emboscada, () => {
       this.cameras.main.flash(250, 120, 60, 140);

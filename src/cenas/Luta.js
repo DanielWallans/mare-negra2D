@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { somDado, somAcerto, somErro, somDano, somAgua, somDefesa, somBeber, somFuga, somVitoria, somDerrota, somMoedas } from "../sistemas/Efeitos.js";
 import { clima } from "../sistemas/Som.js";
 import { tela, cameraDeTela } from "../tela.js";
 import { HEX, FONTE, painel } from "../estilo.js";
@@ -40,6 +41,7 @@ export default class Luta extends Phaser.Scene {
       this.escalaInimigo = 2.6;
       this.kraken = this.add.sprite(W / 2 + 80, H - 150, "tentaculo").setOrigin(.5, 1).setScale(this.escalaInimigo, 0).setDepth(10).play("tentaculo");
       this.tweens.add({ targets: this.kraken, scaleY: this.escalaInimigo, duration: 700, ease: "Back.out" });
+      somAgua();
       this.tweens.add({ targets: this.kraken, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
       // espuma na base do tentáculo
       this.espuma = this.add.ellipse(W / 2 + 80, H - 152, 150, 22, 0xa9d6e5, .35).setDepth(11);
@@ -170,6 +172,7 @@ export default class Luta extends Phaser.Scene {
     this.d20.visivel = true;
     this.fundoDado.setVisible(true);
     this.rotuloDado.setText("");
+    somDado(1.1);
     await this.d20.rolar(valor, 1200);
     this.rotuloDado.setText(rotulo);
     await this.esperar(700);
@@ -181,6 +184,7 @@ export default class Luta extends Phaser.Scene {
     this.dDano?.destruir();
     this.dDano = criarDado(this, DADO_X, DADO_Y, { tipo: lados, raio: 40, cor, depth: 60 });
     this.rotuloDado.setText("");
+    somDado(0.8);
     await this.dDano.rolar(valor, 900);
     this.rotuloDado.setText(`Dano: ${valor}`);
     await this.esperar(600);
@@ -205,11 +209,13 @@ export default class Luta extends Phaser.Scene {
       await this.rolarD20(r.d20, `${r.d20} + ${bonus} = ${r.total}  ${r.acertou ? "ACERTOU" : "errou"}`);
       if (r.acertou) {
         await this.rolarDano(8, r.dano, "ouro");
+        somAcerto();
         this.krakenVida -= r.dano;
         this.tremer(this.kraken);
         this.numeroVoando(this.kraken.x, this.kraken.y - 60, `-${r.dano}`, "#f0c04a");
         this.narrar(`A lâmina corta fundo: ${r.dano} de dano no ${this.textos.alvo}!`);
       } else {
+        somErro();
         this.narrar(`Tirou ${r.d20}, precisava de ${15 - bonus} ou mais. O tentáculo desvia o golpe.`);
       }
       this.atualizarBarras();
@@ -217,10 +223,12 @@ export default class Luta extends Phaser.Scene {
     } else if (i === 1) {
       defendeu = true;
       this.narrar("Você ergue a guarda e firma os pés no convés.");
+      somDefesa();
       this.capitao.setTint(0x9fc4c9);
       await this.esperar(600);
     } else if (i === 2) {
       const r = beberRum(this.cap);
+      if (r.cap.vida > this.cap.vida) somBeber();
       this.registry.set("cap", r.cap);
       this.narrar(r.msg);
       this.atualizarBarras();
@@ -231,6 +239,7 @@ export default class Luta extends Phaser.Scene {
       await this.rolarD20(r.d20, `${r.d20} + ${this.cap.astucia} = ${r.total}  ${r.fugiu ? "FUGIU" : "não deu"}`);
       if (r.fugiu) {
         this.narrar("Você escapa por entre os tentáculos!");
+        somFuga();
         await this.esperar(700);
         return this.sair(() => this.scene.resume("Cais", { fugiu: true, inimigo: this.tipo }));
       }
@@ -250,12 +259,14 @@ export default class Luta extends Phaser.Scene {
     await this.rolarD20(r.d20, `${r.d20}  (precisa ${r.precisa})  ${r.acertou ? "ACERTOU" : "errou"}`, "kraken");
     if (r.acertou) {
       await this.rolarDano(this.inimigo.dano, r.dano, "kraken");
+      somDano();
       this.registry.set("cap", { ...this.cap, vida: this.cap.vida - r.dano });
       this.cameras.main.shake(250, .01);
       this.tremer(this.capitao);
       this.numeroVoando(this.capitao.x, this.capitao.y - 160, `-${r.dano}`, "#e06a52");
       this.narrar(`Um tentáculo te acerta em cheio: ${r.dano} de dano.`);
     } else {
+      if (defendeu) somDefesa(); else somAgua();
       this.narrar(defendeu ? "Sua guarda segura o golpe!" : "O tentáculo passa raspando por cima da sua cabeça.");
     }
     this.capitao.clearTint();
@@ -290,6 +301,7 @@ export default class Luta extends Phaser.Scene {
     this.esconderDados();
     this.tweens.killTweensOf(this.kraken);
     this.tweens.add({ targets: this.kraken, y: 600, alpha: 0, angle: -8, duration: 2200, ease: "Cubic.in" });
+    somVitoria(); this.time.delayedCall(900, somMoedas);
     this.narrar("O Kraken solta um urro e afunda nas profundezes. VITÓRIA! +100 de ouro e um tentáculo que ainda se mexe.");
     this.time.delayedCall(2800, () => this.sair(() => { this.scene.stop("Cais"); this.scene.start("Final"); }));
   }
@@ -307,12 +319,14 @@ export default class Luta extends Phaser.Scene {
     this.tweens.add({ targets: this.kraken, scaleY: 0, duration: 1200, ease: "Back.in" });
     this.tweens.add({ targets: this.espuma, alpha: 0, duration: 1200 });
     this.narrar(this.textos.vitoria);
+    somVitoria(); this.time.delayedCall(900, somMoedas);
     this.time.delayedCall(2600, () => this.sair(() => this.scene.resume("Cais", { venceuTentaculo: true })));
   }
 
   derrota() {
     this.esconderDados();
     this.narrar("Tudo fica escuro...");
+    somDerrota();
     this.time.delayedCall(1600, () => this.sair(() => {
       this.registry.set("cap", { ...this.cap, vida: 20 });
       this.scene.stop("Cais");

@@ -1,4 +1,5 @@
 import CenaMundo from "./CenaMundo.js";
+import { somBeber, somMoedas } from "../sistemas/Efeitos.js";
 import { falasRosa, falasMarujo, marcarNpc } from "../sistemas/Missoes.js";
 import { TILE, T } from "../arte/tiles.js";
 import { criarMapa, objeto } from "../sistemas/Mapa.js";
@@ -170,7 +171,9 @@ export default class Taverna extends CenaMundo {
       ...FALAS_MENU,
       escolhas: [
         { texto: "Um rum (5 de ouro)", acao: () => {
-          const r = beberRum(this.registry.get("cap"));
+          const antes = this.registry.get("cap");
+          const r = beberRum(antes);
+          if (r.cap.ouro < antes.ouro) { somMoedas(); this.time.delayedCall(400, somBeber); }
           this.registry.set("cap", r.cap);
           this.hud.atualizar(r.cap);
           return [{ quem: "Bartolomeu", retrato: "retrato-taverneiro", texto: r.msg }, menu()];
