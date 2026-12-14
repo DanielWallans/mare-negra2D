@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { TOQUE, telaCheiaNoToque } from "../sistemas/Toque.js";
 import { abrirConfiguracoes } from "../sistemas/Configuracoes.js";
 import { clima } from "../sistemas/Som.js";
 import { tela, cameraDeTela } from "../tela.js";
@@ -17,6 +18,7 @@ export default class Titulo extends Phaser.Scene {
   create() {
     gerarArte(this);
     clima(this, "titulo");
+    telaCheiaNoToque(this);
     const { W, H } = tela();
     cameraDeTela(this.cameras.main);
     this.W = W; this.H = H;
@@ -48,7 +50,7 @@ export default class Titulo extends Phaser.Scene {
     this.pintar();
 
     this.add.text(W / 2, H - 22, "Um jogo de Daniel Wallans  ·  2026", { fontFamily: FONTE, fontSize: "15px", color: HEX.cinza }).setOrigin(.5).setDepth(20);
-    this.add.text(14, H - 22, "WASD andar   E interagir   Esc configurações   M som", { fontFamily: FONTE, fontSize: "14px", color: "#6e6a66" }).setOrigin(0, .5).setDepth(20);
+    this.add.text(14, H - 22, TOQUE ? "Arraste do lado esquerdo para andar   E interage   ≡ menu" : "WASD andar   E interagir   Esc configurações   M som", { fontFamily: FONTE, fontSize: "14px", color: "#6e6a66" }).setOrigin(0, .5).setDepth(20);
 
     this.input.keyboard.on("keydown", (e) => {
       if (this.modal) return;

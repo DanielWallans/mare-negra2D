@@ -2,12 +2,12 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Maré Negra</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
   <style>
-    html, body { margin: 0; height: 100%; background: #07090b; overflow: hidden; }
+    html, body { margin: 0; height: 100%; background: #07090b; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
     #jogo { width: 100vw; height: 100vh; display: grid; place-items: center; }
     input.nome {
       font-family: 'Spectral', Georgia, serif; font-size: 24px; text-align: center;
@@ -15,10 +15,21 @@
       padding: 8px 14px; width: 320px; outline: none;
     }
     input.nome:focus { border-color: #e0a94a; }
+    /* celular em pé: pede para virar */
+    #girar { display: none; }
+    @media (orientation: portrait) and (pointer: coarse) {
+      #girar {
+        display: flex; position: fixed; inset: 0; z-index: 20; background: #07090bf2; color: #f1e6cc;
+        font-family: 'Spectral', Georgia, serif; font-size: 22px; text-align: center;
+        flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 30px;
+      }
+      #girar b { font-family: 'IM Fell English SC', Georgia, serif; color: #e0a94a; font-size: 34px; font-weight: normal; }
+    }
   </style>
 </head>
 <body>
   <div id="jogo"></div>
+  <div id="girar"><b>Maré Negra</b>Vire o celular de lado para jogar.</div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

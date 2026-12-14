@@ -19,6 +19,8 @@ export function criarCapitao(cena, x, y, chave = "capitao") {
       if (teclas.D.isDown || teclas.DIR?.isDown) vx += 1;
       if (teclas.W.isDown || teclas.CIMA?.isDown) vy -= 1;
       if (teclas.S.isDown || teclas.BAIXO?.isDown) vy += 1;
+      if (teclas.toque) { vx += teclas.toque.x; vy += teclas.toque.y; } // direcional da tela (celular)
+      vx = Math.sign(vx); vy = Math.sign(vy);
     }
     const v = new Phaser.Math.Vector2(vx, vy).normalize().scale(VELOCIDADE * (teclas.SHIFT?.isDown ? 1.6 : 1));
     s.setVelocity(v.x, v.y);

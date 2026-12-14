@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { TOQUE, criarControles } from "../sistemas/Toque.js";
 import { abrirConfiguracoes } from "../sistemas/Configuracoes.js";
 import { clima } from "../sistemas/Som.js";
 import { tela } from "../tela.js";
@@ -24,11 +25,14 @@ export default class CenaMundo extends Phaser.Scene {
     this.hud = criarHud(this);
     this.diaNoite = criarDiaNoite(this, this.cameras.main, { interior });
     this.solidos = this.physics.add.staticGroup();
-    this.input.keyboard.on("keydown-ESC", () => {
-      if (this.config || this.saindo || this.dialogo.aberto || !this.scene.isActive()) return;
-      this.capitao?.setVelocity(0, 0);
-      this.config = abrirConfiguracoes(this, { aoFechar: () => this.time.delayedCall(50, () => { this.config = null; }) });
-    });
+    this.input.keyboard.on("keydown-ESC", () => this.abrirMenu());
+    // celular: direcional e botões na tela
+    this.toque = TOQUE ? criarControles(this, {
+      aoE: () => this.apertarE(),
+      aoMenu: () => this.abrirMenu(),
+      podeAndar: () => !this.bloqueado,
+    }) : null;
+    if (this.toque) this.teclas.toque = this.toque.dir;
     this.config = null;
     this.input.keyboard.on("keydown-E", () => this.apertarE());
     this.input.keyboard.on("keydown-SPACE", () => this.apertarE());
@@ -37,8 +41,15 @@ export default class CenaMundo extends Phaser.Scene {
     this.input.keyboard.on("keydown-UP", () => this.dialogo.mover(-1));
     this.input.keyboard.on("keydown-S", () => this.dialogo.mover(1));
     this.input.keyboard.on("keydown-DOWN", () => this.dialogo.mover(1));
-    this.input.on("pointerdown", () => { if (this.dialogo.aberto) this.dialogo.avancar(); });
+    // tocar/clicar na tela passa o diálogo (menos quando o toque caiu num botão)
+    this.input.on("pointerdown", (_p, sobre) => { if (this.dialogo.aberto && !sobre.length) this.dialogo.avancar(); });
     this.cameras.main.fadeIn(500, 0, 0, 0);
+  }
+
+  abrirMenu() {
+    if (this.config || this.saindo || this.dialogo.aberto || !this.scene.isActive()) return;
+    this.capitao?.setVelocity(0, 0);
+    this.config = abrirConfiguracoes(this, { aoFechar: () => this.time.delayedCall(50, () => { this.config = null; }) });
   }
 
   criarChuva() {
@@ -77,6 +88,8 @@ export default class CenaMundo extends Phaser.Scene {
     this.diaNoite.atualizar(dt, this.dialogo.aberto);
     this.hud.relogio();
     this.chuva?.atualizar(dt);
+    // os controles de toque somem durante o diálogo e o menu (tocar na caixa já passa a fala)
+    this.toque?.esconder(this.dialogo.aberto || !!this.config);
   }
 
   irPara(cena, dados) {

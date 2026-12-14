@@ -5,8 +5,9 @@ import { Z } from "../tela.js";
 // alvos: [{ x, y, raio, rotulo, acao }]. Mostra "E rotulo" sobre o alvo mais perto da frente do capitão.
 export function criarInteracoes(cena, capitao, alvos) {
   const aviso = cena.add.text(0, 0, "", { fontFamily: FONTE, fontSize: "17px", color: HEX.ambar, backgroundColor: "#1c120cdd", padding: { x: 8, y: 4 } })
-    .setOrigin(.5, 1).setDepth(9100).setVisible(false);
+    .setOrigin(.5, 1).setDepth(9100).setVisible(false).setInteractive({ useHandCursor: true });
   let perto = null;
+  aviso.on("pointerdown", (_p, _x, _y, ev) => { ev?.stopPropagation(); if (!cena.bloqueado) perto?.acao(); });
   const cam = cena.cameras.main;
 
   return {

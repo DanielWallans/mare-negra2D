@@ -27,6 +27,10 @@ const iniciar = () => {
   if (import.meta.env.DEV) window.jogo = jogo; // só para testar no navegador
 };
 
+// celular aberto em pé: o tamanho da tela foi calculado errado; quando virar de lado, recarrega
+const emPe = matchMedia("(orientation: portrait) and (pointer: coarse)");
+if (emPe.matches) emPe.addEventListener("change", (e) => { if (!e.matches) location.reload(); });
+
 // espera as fontes, senão o primeiro texto aparece na fonte padrão
 const fontes = document.fonts ? Promise.all([document.fonts.load("20px 'Spectral'"), document.fonts.load("bold 20px 'Spectral'"), document.fonts.load("20px 'IM Fell English SC'")]).catch(() => {}) : Promise.resolve();
 Promise.race([fontes, new Promise((ok) => setTimeout(ok, 2500))]).then(iniciar);

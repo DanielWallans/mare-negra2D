@@ -2,6 +2,7 @@ import { HEX, FONTE, TITULO, painel } from "../estilo.js";
 import { tela } from "../tela.js";
 import { lerConfig, salvarConfig, RESOLUCOES } from "../config.js";
 import { definirVolume } from "./Som.js";
+import { TOQUE } from "./Toque.js";
 
 // Janela de configurações: volume e resolução.
 // W/S ou setas escolhem a linha, A/D ou setas mudam o valor, Esc ou Enter fecha.
@@ -45,7 +46,7 @@ export function abrirConfiguracoes(cena, { depth = 9600, aoFechar } = {}) {
       u.valor.setText(linhas[i].valor());
       u.nome.setColor(i === sel ? HEX.ambar : HEX.papel).setText((i === sel ? "> " : "") + linhas[i].nome);
     });
-    aviso.setText(cfg.resolucao !== resolucaoInicial ? "A resolução muda ao fechar esta janela (o jogo recarrega)." : "Volume também liga e desliga com a tecla M.");
+    aviso.setText(cfg.resolucao !== resolucaoInicial ? "A resolução muda ao fechar esta janela (o jogo recarrega)." : TOQUE ? "Toque nas setas < > para mudar." : "Volume também liga e desliga com a tecla M.");
   }
 
   const tecla = (e) => {
