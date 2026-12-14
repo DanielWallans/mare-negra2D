@@ -222,7 +222,7 @@ export default class Cais extends CenaMundo {
       this.time.delayedCall(1600, () => this.dialogo.abrir(FALAS.krakenSobe, () => {
         this.cameras.main.flash(300, 120, 60, 140);
         this.scene.pause();
-        this.scene.launch("Luta");
+        this.scene.launch("Luta", { inimigo: "kraken" });
       }));
     });
   }
