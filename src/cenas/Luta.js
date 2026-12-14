@@ -12,6 +12,16 @@ import { salvar } from "../sistemas/Save.js";
 const DADO_X = 300, DADO_Y = 230;
 const OPCOES = ["Atacar", "Defender", "Beber rum", "Fugir"];
 
+// Tempos dos dados (em milissegundos). Aumente para deixar a luta mais calma.
+const TEMPO = {
+  rolarD20: 1800,   // o D20 girando
+  lerD20: 1900,     // o resultado do D20 parado na tela
+  rolarDano: 1400,  // o dado de dano girando
+  lerDano: 1500,    // o resultado do dano parado na tela
+  lerJogada: 1400,  // a frase do seu golpe, antes do inimigo atacar
+  lerInimigo: 1200, // a frase do ataque do inimigo, antes da sua vez
+};
+
 // Luta por turnos, como numa mesa de RPG: cada ação rola um dado na tela.
 // Serve para o Kraken (padrão) e para a luta menor: scene.launch("Luta", { inimigo: "tentaculo" }).
 export default class Luta extends Phaser.Scene {
@@ -172,10 +182,10 @@ export default class Luta extends Phaser.Scene {
     this.d20.visivel = true;
     this.fundoDado.setVisible(true);
     this.rotuloDado.setText("");
-    somDado(1.1);
-    await this.d20.rolar(valor, 1200);
-    this.rotuloDado.setText(rotulo);
-    await this.esperar(700);
+    somDado(TEMPO.rolarD20 / 1000);
+    await this.d20.rolar(valor, TEMPO.rolarD20);
+    this.mostrarResultado(rotulo);
+    await this.esperar(TEMPO.lerD20);
   }
 
   async rolarDano(lados, valor, cor) {
@@ -184,12 +194,18 @@ export default class Luta extends Phaser.Scene {
     this.dDano?.destruir();
     this.dDano = criarDado(this, DADO_X, DADO_Y, { tipo: lados, raio: 40, cor, depth: 60 });
     this.rotuloDado.setText("");
-    somDado(0.8);
-    await this.dDano.rolar(valor, 900);
-    this.rotuloDado.setText(`Dano: ${valor}`);
-    await this.esperar(600);
+    somDado(TEMPO.rolarDano / 1000);
+    await this.dDano.rolar(valor, TEMPO.rolarDano);
+    this.mostrarResultado(`Dano: ${valor}`);
+    await this.esperar(TEMPO.lerDano);
     this.dDano.destruir();
     this.dDano = null;
+  }
+
+  // o resultado aparece com um "pulo", para chamar a atenção
+  mostrarResultado(texto) {
+    this.rotuloDado.setText(texto).setScale(1.5).setAlpha(0);
+    this.tweens.add({ targets: this.rotuloDado, scale: 1, alpha: 1, duration: 260, ease: "Back.out" });
   }
 
   esconderDados() { this.d20.visivel = false; this.fundoDado.setVisible(false); this.rotuloDado.setText(""); }
@@ -247,6 +263,8 @@ export default class Luta extends Phaser.Scene {
       await this.esperar(500);
     }
 
+    // dá tempo de ler o que aconteceu antes do inimigo atacar
+    await this.esperar(TEMPO.lerJogada);
     await this.turnoKraken(defendeu);
   }
 
@@ -273,7 +291,7 @@ export default class Luta extends Phaser.Scene {
     this.atualizarBarras();
     this.esconderDados();
     if (this.cap.vida <= 0) return this.derrota();
-    await this.esperar(300);
+    await this.esperar(TEMPO.lerInimigo);
     this.ocupado = false;
     this.pintarMenu();
   }

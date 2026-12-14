@@ -106,6 +106,7 @@ export function criarDado(cena, x, y, { tipo = 20, raio = 60, cor = "osso", dept
     // gira e para no resultado (1..tipo). Devolve uma Promise.
     rolar(resultado, duracao = 1300) {
       const alvo = faces[resultado - 1];
+      numeros.forEach((n) => n.setColor(paleta.numero).setScale(1)); // apaga o destaque da rolagem anterior
       // para com a face do resultado quase de frente, levemente inclinada (parece 3D mesmo parado)
       const inclina = mulMM(rotEixo([1, 0, 0], -.32), rotEixo([0, 1, 0], .26));
       const final = mulMM(inclina, mulMM(rotEixo([0, 0, 1], (Math.random() - .5) * .4), alinhar(alvo.n, [0, 0, 1])));
@@ -127,7 +128,8 @@ export function criarDado(cena, x, y, { tipo = 20, raio = 60, cor = "osso", dept
           onComplete: () => {
             M = final; pos.y = y; desenhar();
             numeros[resultado - 1].setColor("#bf4040");
-            cena.tweens.add({ targets: numeros[resultado - 1], scale: 1.35, duration: 180, yoyo: true, onComplete: () => numeros[resultado - 1].setColor(paleta.numero) });
+            // o número sorteado fica vermelho e maior até a próxima rolagem (dá tempo de ler)
+            cena.tweens.add({ targets: numeros[resultado - 1], scale: 1.35, duration: 180, yoyo: true, hold: 120 });
             ok(resultado);
           },
         });
