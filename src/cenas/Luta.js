@@ -4,37 +4,53 @@ import { tela, cameraDeTela } from "../tela.js";
 import { HEX, FONTE, painel } from "../estilo.js";
 import { gerarArte } from "../arte/index.js";
 import { criarDado } from "../sistemas/Dado3D.js";
-import { KRAKEN_VIDA, VIDA_MAX, bonusAtaque, ataqueJogador, ataqueKraken, beberRum, tentarFuga } from "../regras.js";
+import { INIMIGOS, VIDA_MAX, bonusAtaque, ataqueJogador, ataqueInimigo, beberRum, tentarFuga } from "../regras.js";
+import { FALAS } from "../historia.js";
 import { salvar } from "../sistemas/Save.js";
 
 const DADO_X = 300, DADO_Y = 230;
 const OPCOES = ["Atacar", "Defender", "Beber rum", "Fugir"];
 
 // Luta por turnos, como numa mesa de RPG: cada ação rola um dado na tela.
+// Serve para o Kraken (padrão) e para a luta menor: scene.launch("Luta", { inimigo: "tentaculo" }).
 export default class Luta extends Phaser.Scene {
   constructor() { super("Luta"); }
 
-  create() {
+  create(dados = {}) {
     gerarArte(this);
+    this.tipo = dados.inimigo === "tentaculo" ? "tentaculo" : "kraken";
+    this.inimigo = INIMIGOS[this.tipo];
+    this.textos = FALAS.luta[this.tipo];
     clima(this, "luta");
     const { W, H } = tela();
     cameraDeTela(this.cameras.main);
     this.W = W; this.H = H;
-    this.krakenVida = KRAKEN_VIDA;
+    this.krakenVida = this.inimigo.vida;
     this.ocupado = true;
     this.escolha = 0;
 
     this.desenharFundo();
 
-    // Kraken
-    this.kraken = this.add.image(W / 2 + 60, 210, "kraken").setScale(1).setDepth(10);
-    this.tweens.add({ targets: this.kraken, y: 222, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    // o inimigo: o Kraken inteiro, ou um tentáculo só, saindo da água
+    if (this.tipo === "kraken") {
+      this.kraken = this.add.image(W / 2 + 60, 210, "kraken").setScale(1).setDepth(10);
+      this.escalaInimigo = 1;
+      this.tweens.add({ targets: this.kraken, y: 222, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    } else {
+      this.escalaInimigo = 2.6;
+      this.kraken = this.add.sprite(W / 2 + 80, H - 150, "tentaculo").setOrigin(.5, 1).setScale(this.escalaInimigo, 0).setDepth(10).play("tentaculo");
+      this.tweens.add({ targets: this.kraken, scaleY: this.escalaInimigo, duration: 700, ease: "Back.out" });
+      this.tweens.add({ targets: this.kraken, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      // espuma na base do tentáculo
+      this.espuma = this.add.ellipse(W / 2 + 80, H - 152, 150, 22, 0xa9d6e5, .35).setDepth(11);
+      this.tweens.add({ targets: this.espuma, scaleX: 1.15, alpha: .2, duration: 600, yoyo: true, repeat: -1 });
+    }
     // capitão de costas, na proa
     this.capitao = this.add.sprite(150, H - 176, "capitao", 3).setScale(2.75).setOrigin(.5, 1).setDepth(20);
 
     // barras de vida
     painel(this, W / 2 - 150, 16, 420, 56, 50);
-    this.add.text(W / 2 - 132, 26, "Kraken da Maré Negra", { fontFamily: FONTE, fontSize: "18px", color: HEX.ambar }).setDepth(51);
+    this.add.text(W / 2 - 132, 26, this.inimigo.nome, { fontFamily: FONTE, fontSize: "18px", color: HEX.ambar }).setDepth(51);
     this.barraK = this.add.graphics().setDepth(51);
     this.txtK = this.add.text(W / 2 + 252, 26, "", { fontFamily: FONTE, fontSize: "16px", color: HEX.papel }).setOrigin(1, 0).setDepth(51);
 
@@ -76,7 +92,7 @@ export default class Luta extends Phaser.Scene {
 
     this.atualizarBarras();
     this.cameras.main.fadeIn(400, 0, 0, 0);
-    this.narrar("O Kraken ergue os tentáculos. Sua vez, capitão!");
+    this.narrar(this.textos.inicio);
     this.time.delayedCall(500, () => { this.ocupado = false; this.pintarMenu(); });
   }
 
@@ -137,8 +153,8 @@ export default class Luta extends Phaser.Scene {
       g.fillStyle(0xffffff, .25).fillRect(x + 2, y + 2, Math.max(0, (w - 4) * frac), 3);
     };
     const W = this.W, H = this.H;
-    barra(this.barraK, W / 2 - 132, 50, 384, Math.max(0, this.krakenVida) / KRAKEN_VIDA, 0x8a4a96);
-    this.txtK.setText(`${Math.max(0, this.krakenVida)}/${KRAKEN_VIDA}`);
+    barra(this.barraK, W / 2 - 132, 50, 384, Math.max(0, this.krakenVida) / this.inimigo.vida, 0x8a4a96);
+    this.txtK.setText(`${Math.max(0, this.krakenVida)}/${this.inimigo.vida}`);
     const c = this.cap;
     barra(this.barraC, 38, H - 142, 264, Math.min(1, Math.max(0, c.vida) / VIDA_MAX), 0xbf4040);
     this.txtC.setText(`Vida ${Math.max(0, c.vida)}/${VIDA_MAX}`);
@@ -192,7 +208,7 @@ export default class Luta extends Phaser.Scene {
         this.krakenVida -= r.dano;
         this.tremer(this.kraken);
         this.numeroVoando(this.kraken.x, this.kraken.y - 60, `-${r.dano}`, "#f0c04a");
-        this.narrar(`A lâmina corta fundo: ${r.dano} de dano no Kraken!`);
+        this.narrar(`A lâmina corta fundo: ${r.dano} de dano no ${this.textos.alvo}!`);
       } else {
         this.narrar(`Tirou ${r.d20}, precisava de ${15 - bonus} ou mais. O tentáculo desvia o golpe.`);
       }
@@ -216,7 +232,7 @@ export default class Luta extends Phaser.Scene {
       if (r.fugiu) {
         this.narrar("Você escapa por entre os tentáculos!");
         await this.esperar(700);
-        return this.sair(() => this.scene.resume("Cais", { fugiu: true }));
+        return this.sair(() => this.scene.resume("Cais", { fugiu: true, inimigo: this.tipo }));
       }
       this.narrar("Um tentáculo bloqueia o caminho!");
       await this.esperar(500);
@@ -227,12 +243,13 @@ export default class Luta extends Phaser.Scene {
 
   async turnoKraken(defendeu) {
     this.esconderDados();
-    this.narrar("O Kraken ataca!");
-    this.tweens.add({ targets: this.kraken, scale: 1.1, duration: 220, yoyo: true });
-    const r = ataqueKraken(defendeu, this.rng);
-    await this.rolarD20(r.d20, `${r.d20}  (precisa ${defendeu ? 14 : 10})  ${r.acertou ? "ACERTOU" : "errou"}`, "kraken");
+    this.narrar(this.textos.ataca);
+    const e = this.escalaInimigo;
+    this.tweens.add({ targets: this.kraken, scaleX: e * 1.1, scaleY: e * 1.1, duration: 220, yoyo: true });
+    const r = ataqueInimigo(this.inimigo, defendeu, this.rng);
+    await this.rolarD20(r.d20, `${r.d20}  (precisa ${r.precisa})  ${r.acertou ? "ACERTOU" : "errou"}`, "kraken");
     if (r.acertou) {
-      await this.rolarDano(6, r.dano, "kraken");
+      await this.rolarDano(this.inimigo.dano, r.dano, "kraken");
       this.registry.set("cap", { ...this.cap, vida: this.cap.vida - r.dano });
       this.cameras.main.shake(250, .01);
       this.tremer(this.capitao);
@@ -262,6 +279,7 @@ export default class Luta extends Phaser.Scene {
   }
 
   vitoria() {
+    if (this.tipo === "tentaculo") return this.vitoriaTentaculo();
     const c = this.cap;
     const bau = c.bau.includes("Tentáculo do Kraken") ? c.bau : [...c.bau, "Tentáculo do Kraken"];
     this.registry.set("cap", { ...c, ouro: c.ouro + 100, bau });
@@ -274,6 +292,22 @@ export default class Luta extends Phaser.Scene {
     this.tweens.add({ targets: this.kraken, y: 600, alpha: 0, angle: -8, duration: 2200, ease: "Cubic.in" });
     this.narrar("O Kraken solta um urro e afunda nas profundezes. VITÓRIA! +100 de ouro e um tentáculo que ainda se mexe.");
     this.time.delayedCall(2800, () => this.sair(() => { this.scene.stop("Cais"); this.scene.start("Final"); }));
+  }
+
+  // luta menor: o tentáculo afunda, ganha um pouco de ouro e volta para o cais
+  vitoriaTentaculo() {
+    const c = this.cap;
+    this.registry.set("cap", { ...c, ouro: c.ouro + this.inimigo.ouro });
+    const f = this.registry.get("flags") ?? {};
+    f.tentaculo = true;
+    this.registry.set("flags", f);
+    salvar(this.registry);
+    this.esconderDados();
+    this.tweens.killTweensOf(this.kraken);
+    this.tweens.add({ targets: this.kraken, scaleY: 0, duration: 1200, ease: "Back.in" });
+    this.tweens.add({ targets: this.espuma, alpha: 0, duration: 1200 });
+    this.narrar(this.textos.vitoria);
+    this.time.delayedCall(2600, () => this.sair(() => this.scene.resume("Cais", { venceuTentaculo: true })));
   }
 
   derrota() {

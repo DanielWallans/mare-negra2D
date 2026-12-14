@@ -231,6 +231,13 @@ export default class Cais extends CenaMundo {
 
   voltouDaLuta(d) {
     clima(this, "cais");
+    if (d?.venceuTentaculo) {
+      this.hud.atualizar();
+      this.tentaculos?.forEach((t) => t.destroy());
+      this.tentaculos = null;
+      this.dialogo.abrir(FALAS.tentaculoVenceu, () => { this.lutaAberta = false; });
+      return;
+    }
     if (!d?.fugiu) return;
     this.capitao.setPosition(20 * T, 10 * T);
     this.capitao.direcao = "baixo";
@@ -240,7 +247,29 @@ export default class Cais extends CenaMundo {
     this.dialogo.abrir(FALAS.fugiu, () => { this.lutaAberta = false; });
   }
 
+  // a luta menor: na primeira vez que passa do meio do píer, um tentáculo bloqueia o caminho
+  vigiarEmboscada() {
+    const f = this.registry.get("flags") ?? {};
+    if (f.tentaculo || this.lutaAberta || this.bloqueado) return;
+    const { x, y } = this.capitao;
+    if (y > 8.5 * T || y < 5 * T || x < 17 * T || x > 23 * T) return;
+    this.lutaAberta = true;
+    this.capitao.setVelocity(0, 0);
+    this.capitao.direcao = "cima";
+    this.cameras.main.shake(600, .004);
+    const t = this.add.sprite(x + 2.6 * T, y - 1.5 * T, "tentaculo").setOrigin(.5, 1).setDepth(y + 20).setScale(.5, 0).setFlipX(true);
+    t.play("tentaculo");
+    this.tweens.add({ targets: t, scaleY: .5, duration: 700, ease: "Back.out" });
+    this.tentaculos = [t];
+    this.dialogo.abrir(FALAS.emboscada, () => {
+      this.cameras.main.flash(250, 120, 60, 140);
+      this.scene.pause();
+      this.scene.launch("Luta", { inimigo: "tentaculo" });
+    });
+  }
+
   update(_t, dt) {
     this.atualizarMundo(dt);
+    this.vigiarEmboscada();
   }
 }

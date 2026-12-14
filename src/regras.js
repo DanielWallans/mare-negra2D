@@ -56,11 +56,23 @@ export function ataqueJogador(rng = Math.random, bonus = BONUS_CONHECIMENTO) {
   return { d20, total, acertou, dano };
 }
 
-export function ataqueKraken(defendeu, rng = Math.random) {
+// Os inimigos da Maré Negra. "acerta" é o número que o D20 precisa tirar para acertar o capitão.
+export const INIMIGOS = {
+  kraken: { nome: "Kraken da Maré Negra", vida: KRAKEN_VIDA, acerta: 10, acertaDefendendo: 14, dano: 6, ouro: 100 },
+  tentaculo: { nome: "Tentáculo da Maré", vida: 12, acerta: 11, acertaDefendendo: 15, dano: 4, ouro: 15 },
+};
+
+// Ataque de qualquer inimigo: D20 para acertar, depois o dado de dano dele.
+export function ataqueInimigo(inimigo, defendeu, rng = Math.random) {
   const d20 = rolar(20, rng);
-  const acertou = d20 >= (defendeu ? 14 : 10);
-  const dano = acertou ? rolar(6, rng) : 0;
-  return { d20, acertou, dano };
+  const precisa = defendeu ? inimigo.acertaDefendendo : inimigo.acerta;
+  const acertou = d20 >= precisa;
+  const dano = acertou ? rolar(inimigo.dano, rng) : 0;
+  return { d20, precisa, acertou, dano };
+}
+
+export function ataqueKraken(defendeu, rng = Math.random) {
+  return ataqueInimigo(INIMIGOS.kraken, defendeu, rng);
 }
 
 export function tentarFuga(astucia, rng = Math.random) {

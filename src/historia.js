@@ -125,6 +125,26 @@ export const FALAS = {
     ],
   },
 
+  // textos da tela de luta
+  luta: {
+    kraken: { inicio: "O Kraken ergue os tentáculos. Sua vez, capitão!", ataca: "O Kraken ataca!", alvo: "Kraken" },
+    tentaculo: {
+      inicio: "Um tentáculo sozinho, grosso como um mastro, bloqueia o píer. Sua vez, capitão!",
+      ataca: "O tentáculo chicoteia!",
+      alvo: "tentáculo",
+      vitoria: "O tentáculo se encolhe e afunda na água preta. +15 de ouro. O caminho até o sino está livre... por enquanto.",
+    },
+  },
+  // a luta menor: no meio do píer, antes do sino
+  emboscada: [
+    { quem: N, texto: "As tábuas do píer tremem. A água ao lado ferve..." },
+    { quem: N, texto: "Um tentáculo sobe da maré preta e se enrola no corrimão, bem na sua frente!" },
+  ],
+  tentaculoVenceu: [
+    { quem: N, texto: "A água volta a ficar parada. Lá na ponta do píer, o sino balança sozinho com o vento." },
+    { quem: N, texto: "Se um só tentáculo deu esse trabalho, imagine o dono dele. Talvez valha passar na taverna antes." },
+  ],
+
   placa: [{ quem: N, texto: "\"Píer de Sal Negro. Proibido pescar depois do sino.\"" }],
   sinoAntes: [
     { quem: N, texto: "Um sino de bronze, verde de tão velho. A corda ainda está firme." },

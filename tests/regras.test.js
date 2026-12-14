@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { rolar, novoCapitao, beberRum, ataqueJogador, ataqueKraken, tentarFuga, KRAKEN_VIDA, bonusAtaque, ganharItem, tomarSopa, ARPAO, AMULETO } from "../src/regras.js";
+import { rolar, novoCapitao, beberRum, ataqueJogador, ataqueKraken, tentarFuga, KRAKEN_VIDA, bonusAtaque, ganharItem, tomarSopa, ARPAO, AMULETO, INIMIGOS, ataqueInimigo } from "../src/regras.js";
 
 // rng que devolve, em ordem, os valores que fazem o dado cair nos números pedidos
 const dados = (lados, ...faces) => {
@@ -92,5 +92,18 @@ describe("itens das missões", () => {
   it("a sopa cura 10 sem passar de 100", () => {
     expect(tomarSopa({ vida: 20 }).vida).toBe(30);
     expect(tomarSopa({ vida: 95 }).vida).toBe(100);
+  });
+});
+
+describe("tentáculo (a luta menor)", () => {
+  const tent = INIMIGOS.tentaculo;
+  it("é mais fraco que o Kraken", () => {
+    expect(tent.vida).toBeLessThan(INIMIGOS.kraken.vida);
+    expect(tent.dano).toBeLessThan(INIMIGOS.kraken.dano);
+  });
+  it("sem defesa precisa de 11, defendendo precisa de 15", () => {
+    expect(ataqueInimigo(tent, false, dados(20, 10)).acertou).toBe(false);
+    expect(ataqueInimigo(tent, false, dados([20, 4], 11, 3))).toMatchObject({ acertou: true, dano: 3 });
+    expect(ataqueInimigo(tent, true, dados(20, 14)).acertou).toBe(false);
   });
 });
