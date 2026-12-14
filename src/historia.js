@@ -154,3 +154,27 @@ export const FALAS = {
   krakenSobe: [{ quem: N, texto: "A água ferve. Tentáculos sobem dos dois lados do píer. O Kraken da Maré Negra veio atender ao chamado!" }],
   fugiu: [{ quem: N, texto: "Você corre pelo píer sem olhar para trás. Os tentáculos afundam devagar, esperando." }],
 };
+
+// Créditos do fim (recebem o capitão, para usar o nome e o que ele levou no baú)
+export const CREDITOS = (cap) => [
+  { titulo: "Um jogo de", linhas: ["Daniel Wallans"] },
+  { titulo: "Criação, história e programação", linhas: ["Daniel Wallans"] },
+  { titulo: "Baseado em", linhas: ["A Forja, o jogo de texto em Java", "onde o Kraken nasceu"], pequeno: false },
+  { titulo: "Elenco", elenco: [
+    ["capitao", `Capitão ${cap.nome === "Capitão" ? "sem nome" : cap.nome}`, "o único que o mar devolveu"],
+    ["taverneiro", "Bartolomeu", "dono da Âncora Torta"],
+    ["anne", "Anne", "navegadora e vigia do farol"],
+    ["barbacinza", "Barbacinza", "o velho que sempre soube"],
+    ["garcom", "Rosa", "que carrega rápido e cobra o fiado"],
+    ["bebado", "Marujo Caolho", "devedor oficial da taverna"],
+    ["pescador", "Tomé", "pescador sem peixe e sem arpão"],
+    ["vigia", "Vigia Dorival", "lanterna acesa, olho aberto"],
+  ] },
+  { titulo: "E no papel do monstro", linhas: ["O Kraken da Maré Negra", "e um tentáculo muito teimoso"] },
+  { titulo: "A sua viagem", linhas: [
+    `${cap.ouro} moedas de ouro no bolso`,
+    cap.bau?.length ? `No baú: ${cap.bau.join(", ")}` : "O baú voltou vazio",
+  ], pequeno: true },
+  { titulo: "Feito com", linhas: ["Phaser 3 e Vite", "Fontes: IM Fell English, de Igino Marini, e Spectral, da Production Type"], pequeno: true },
+  { titulo: "Agradecimentos", linhas: ["A todo mundo que jogou até aqui.", "Que a maré de Sal Negro continue azul."], pequeno: true },
+];

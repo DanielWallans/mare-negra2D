@@ -7,6 +7,7 @@ import Taverna from "./cenas/Taverna.js";
 import Cais from "./cenas/Cais.js";
 import Luta from "./cenas/Luta.js";
 import AntesDepois from "./cenas/AntesDepois.js";
+import Creditos from "./cenas/Creditos.js";
 import Galeria from "./cenas/Galeria.js";
 
 const iniciar = () => {
@@ -22,7 +23,7 @@ const iniciar = () => {
     pixelArt: true,
     physics: { default: "arcade", arcade: { debug: false } },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: import.meta.env.DEV && location.search.includes("galeria") ? [Galeria] : [Titulo, Prologo, Taverna, Cais, Luta, Final, AntesDepois],
+    scene: import.meta.env.DEV && location.search.includes("galeria") ? [Galeria] : [Titulo, Prologo, Taverna, Cais, Luta, Final, Creditos, AntesDepois],
   });
   if (import.meta.env.DEV) window.jogo = jogo; // só para testar no navegador
 };

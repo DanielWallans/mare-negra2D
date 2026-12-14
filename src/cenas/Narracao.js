@@ -58,7 +58,7 @@ export class Prologo extends Narracao {
 }
 
 export class Final extends Narracao {
-  constructor() { super("Final", EPILOGO, "AntesDepois", "#2a3a5a"); }
+  constructor() { super("Final", EPILOGO, "Creditos", "#2a3a5a"); }
   extra(W, H) {
     // amanhecer: céu clareando do azul para o laranja perto do horizonte
     const horizonte = H - 120;
