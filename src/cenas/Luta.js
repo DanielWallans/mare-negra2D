@@ -271,10 +271,11 @@ export default class Luta extends Phaser.Scene {
   async turnoKraken(defendeu) {
     this.esconderDados();
     this.narrar(this.textos.ataca);
-    const e = this.escalaInimigo;
-    this.tweens.add({ targets: this.kraken, scaleX: e * 1.1, scaleY: e * 1.1, duration: 220, yoyo: true });
+    await this.prepararGolpe();
     const r = ataqueInimigo(this.inimigo, defendeu, this.rng);
     await this.rolarD20(r.d20, `${r.d20}  (precisa ${r.precisa})  ${r.acertou ? "ACERTOU" : "errou"}`, "kraken");
+    this.esconderDados(); // o resultado já foi lido; tira o dado do caminho do golpe
+    await this.golpe(r.acertou);
     if (r.acertou) {
       await this.rolarDano(this.inimigo.dano, r.dano, "kraken");
       somDano();
@@ -284,7 +285,7 @@ export default class Luta extends Phaser.Scene {
       this.numeroVoando(this.capitao.x, this.capitao.y - 160, `-${r.dano}`, "#e06a52");
       this.narrar(`Um tentáculo te acerta em cheio: ${r.dano} de dano.`);
     } else {
-      if (defendeu) somDefesa(); else somAgua();
+      if (defendeu) somDefesa();
       this.narrar(defendeu ? "Sua guarda segura o golpe!" : "O tentáculo passa raspando por cima da sua cabeça.");
     }
     this.capitao.clearTint();
@@ -294,6 +295,44 @@ export default class Luta extends Phaser.Scene {
     await this.esperar(TEMPO.lerInimigo);
     this.ocupado = false;
     this.pintarMenu();
+  }
+
+  // o inimigo se encolhe para trás, pegando impulso (antes de rolar o dado)
+  async prepararGolpe() {
+    const k = this.kraken;
+    this.tweens.killTweensOf(k);
+    k.setAngle(0);
+    this.posInimigo ??= { x: k.x, y: k.y };
+    if (this.tipo === "tentaculo") {
+      this.tweens.add({ targets: k, angle: 18, x: this.posInimigo.x + 30, duration: 450, ease: "Sine.out" });
+    } else {
+      this.tweens.add({ targets: k, x: this.posInimigo.x + 30, y: this.posInimigo.y - 14, duration: 450, ease: "Sine.out" });
+    }
+    await this.esperar(450);
+  }
+
+  // o golpe: se acertou, chicoteia até o capitão e o navio treme; se errou, bate na água do lado
+  async golpe(acertou) {
+    const k = this.kraken, p = this.posInimigo;
+    const ida = this.tipo === "tentaculo"
+      ? { angle: acertou ? -48 : -30, x: p.x - (acertou ? 150 : 70) }
+      : { x: p.x - (acertou ? 120 : 50), y: p.y + 20, scaleX: this.escalaInimigo * 1.12, scaleY: this.escalaInimigo * 1.12 };
+    await new Promise((ok) => this.tweens.add({ targets: k, ...ida, duration: 170, ease: "Cubic.in", onComplete: ok }));
+    if (acertou) {
+      this.cameras.main.shake(300, .012);
+      this.capitao.setTintFill(0xffffff);
+      this.time.delayedCall(110, () => this.capitao.clearTint());
+      this.tweens.add({ targets: this.capitao, x: this.capitao.x - 14, duration: 90, yoyo: true });
+    } else {
+      somAgua();
+      const respingo = this.add.ellipse(k.x - 60, this.H - 150, 120, 26, 0xa9d6e5, .6).setDepth(12);
+      this.tweens.add({ targets: respingo, scaleX: 1.8, scaleY: 2.2, alpha: 0, duration: 600, onComplete: () => respingo.destroy() });
+    }
+    await this.esperar(250);
+    // volta ao lugar e continua balançando
+    await new Promise((ok) => this.tweens.add({ targets: k, x: p.x, y: p.y, angle: 0, scaleX: this.escalaInimigo, scaleY: this.escalaInimigo, duration: 500, ease: "Sine.out", onComplete: ok }));
+    if (this.tipo === "tentaculo") this.tweens.add({ targets: k, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    else this.tweens.add({ targets: k, y: p.y + 12, duration: 1600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
   }
 
   tremer(alvo) {

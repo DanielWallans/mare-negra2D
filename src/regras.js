@@ -59,7 +59,7 @@ export function ataqueJogador(rng = Math.random, bonus = BONUS_CONHECIMENTO) {
 // Os inimigos da Maré Negra. "acerta" é o número que o D20 precisa tirar para acertar o capitão.
 export const INIMIGOS = {
   kraken: { nome: "Kraken da Maré Negra", vida: KRAKEN_VIDA, acerta: 10, acertaDefendendo: 14, dano: 6, ouro: 100 },
-  tentaculo: { nome: "Tentáculo da Maré", vida: 12, acerta: 11, acertaDefendendo: 15, dano: 4, ouro: 15 },
+  tentaculo: { nome: "Tentáculo da Maré", vida: 12, acerta: 8, acertaDefendendo: 13, dano: 4, ouro: 15 },
 };
 
 // Ataque de qualquer inimigo: D20 para acertar, depois o dado de dano dele.

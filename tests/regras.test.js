@@ -101,9 +101,10 @@ describe("tentáculo (a luta menor)", () => {
     expect(tent.vida).toBeLessThan(INIMIGOS.kraken.vida);
     expect(tent.dano).toBeLessThan(INIMIGOS.kraken.dano);
   });
-  it("sem defesa precisa de 11, defendendo precisa de 15", () => {
-    expect(ataqueInimigo(tent, false, dados(20, 10)).acertou).toBe(false);
-    expect(ataqueInimigo(tent, false, dados([20, 4], 11, 3))).toMatchObject({ acertou: true, dano: 3 });
-    expect(ataqueInimigo(tent, true, dados(20, 14)).acertou).toBe(false);
+  it("sem defesa precisa de 8, defendendo precisa de 13", () => {
+    expect(ataqueInimigo(tent, false, dados(20, 7)).acertou).toBe(false);
+    expect(ataqueInimigo(tent, false, dados([20, 4], 8, 3))).toMatchObject({ acertou: true, dano: 3 });
+    expect(ataqueInimigo(tent, true, dados(20, 12)).acertou).toBe(false);
+    expect(ataqueInimigo(tent, true, dados([20, 4], 13, 1)).acertou).toBe(true);
   });
 });
