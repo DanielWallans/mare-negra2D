@@ -4,7 +4,7 @@ import { tela, cameraDeTela } from "../tela.js";
 import { HEX, FONTE, painel } from "../estilo.js";
 import { gerarArte } from "../arte/index.js";
 import { criarDado } from "../sistemas/Dado3D.js";
-import { KRAKEN_VIDA, ataqueJogador, ataqueKraken, beberRum, tentarFuga } from "../regras.js";
+import { KRAKEN_VIDA, VIDA_MAX, bonusAtaque, ataqueJogador, ataqueKraken, beberRum, tentarFuga } from "../regras.js";
 import { salvar } from "../sistemas/Save.js";
 
 const DADO_X = 300, DADO_Y = 230;
@@ -140,8 +140,8 @@ export default class Luta extends Phaser.Scene {
     barra(this.barraK, W / 2 - 132, 50, 384, Math.max(0, this.krakenVida) / KRAKEN_VIDA, 0x8a4a96);
     this.txtK.setText(`${Math.max(0, this.krakenVida)}/${KRAKEN_VIDA}`);
     const c = this.cap;
-    barra(this.barraC, 38, H - 142, 264, Math.min(1, Math.max(0, c.vida) / 100), 0xbf4040);
-    this.txtC.setText(`Vida ${Math.max(0, c.vida)}`);
+    barra(this.barraC, 38, H - 142, 264, Math.min(1, Math.max(0, c.vida) / VIDA_MAX), 0xbf4040);
+    this.txtC.setText(`Vida ${Math.max(0, c.vida)}/${VIDA_MAX}`);
   }
 
   // rola o D20 na tela e mostra o rótulo; devolve quando parar
@@ -183,9 +183,10 @@ export default class Luta extends Phaser.Scene {
     let defendeu = false;
 
     if (i === 0) {
-      const r = ataqueJogador(this.rng);
-      this.narrar("Você salta com a espada em punho...");
-      await this.rolarD20(r.d20, `${r.d20} + 7 = ${r.total}  ${r.acertou ? "ACERTOU" : "errou"}`);
+      const bonus = bonusAtaque(this.cap);
+      const r = ataqueJogador(this.rng, bonus);
+      this.narrar(bonus > 7 ? "Você avança com o arpão do Tomé..." : "Você salta com a espada em punho...");
+      await this.rolarD20(r.d20, `${r.d20} + ${bonus} = ${r.total}  ${r.acertou ? "ACERTOU" : "errou"}`);
       if (r.acertou) {
         await this.rolarDano(8, r.dano, "ouro");
         this.krakenVida -= r.dano;
@@ -193,7 +194,7 @@ export default class Luta extends Phaser.Scene {
         this.numeroVoando(this.kraken.x, this.kraken.y - 60, `-${r.dano}`, "#f0c04a");
         this.narrar(`A lâmina corta fundo: ${r.dano} de dano no Kraken!`);
       } else {
-        this.narrar(`Tirou ${r.d20}, precisava de 8 ou mais. O tentáculo desvia o golpe.`);
+        this.narrar(`Tirou ${r.d20}, precisava de ${15 - bonus} ou mais. O tentáculo desvia o golpe.`);
       }
       this.atualizarBarras();
       if (this.krakenVida <= 0) return this.vitoria();

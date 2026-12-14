@@ -1,4 +1,5 @@
 import CenaMundo from "./CenaMundo.js";
+import { falasRosa, falasMarujo, marcarNpc } from "../sistemas/Missoes.js";
 import { TILE, T } from "../arte/tiles.js";
 import { criarMapa, objeto } from "../sistemas/Mapa.js";
 import { criarCapitao, criarNpc, passear } from "../sistemas/Capitao.js";
@@ -134,11 +135,14 @@ export default class Taverna extends CenaMundo {
     this.bebado = criarNpc(this, "bebado", 9.6 * T, 6.7 * T, this.solidos);
     this.bebado.play("bebado-parado-cima");
     this.tweens.add({ targets: this.bebado, angle: { from: -4, to: 4 }, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    // "!" em cima de quem tem missão
+    marcarNpc(this, this.garcom, (f) => !f.rosa || f.rosa === 2);
+    marcarNpc(this, this.bebado, (f) => f.rosa === 1);
   }
 
   criarAlvos() {
     const f = this.flags;
-    const t = this, sortear = (l) => l[Math.floor(Math.random() * l.length)];
+    const t = this;
     const conversa = (npc, falas) => { npc.olharPara(this.capitao); this.dialogo.abrir(falas); };
     this.interacoes = criarInteracoes(this, this.capitao, [
       { x: 6 * T, y: 6 * T, raio: 26, rotulo: "Falar com Bartolomeu", altura: 30, acao: () => this.falarTaverneiro() },
@@ -148,8 +152,8 @@ export default class Taverna extends CenaMundo {
       { x: this.barbacinza.x, y: this.barbacinza.y, raio: 22, rotulo: "Falar com Barbacinza", acao: () => {
         conversa(this.barbacinza, f.barba ? FALAS.barbacinzaDepois : FALAS.barbacinza); f.barba = true;
       } },
-      { get x() { return t.garcom.x; }, get y() { return t.garcom.y; }, raio: 22, rotulo: "Falar com Rosa", acao: () => conversa(this.garcom, sortear(FALAS.garcom)) },
-      { x: this.bebado.x, y: this.bebado.y, raio: 22, rotulo: "Falar com o marujo", acao: () => conversa(this.bebado, sortear(FALAS.bebado)) },
+      { get x() { return t.garcom.x; }, get y() { return t.garcom.y; }, raio: 22, rotulo: "Falar com Rosa", acao: () => conversa(this.garcom, falasRosa(this)) },
+      { x: this.bebado.x, y: this.bebado.y, raio: 22, rotulo: "Falar com o marujo", acao: () => conversa(this.bebado, falasMarujo(this)) },
       { x: 13.5 * T, y: 3.4 * T, raio: 20, rotulo: "Ler o quadro", altura: 34, acao: () => { f.quadro = true; this.dialogo.abrir(FALAS.quadro); } },
       { x: 17.5 * T, y: 4.6 * T, raio: 18, rotulo: "Esquentar no fogo", acao: () => this.dialogo.abrir(FALAS.lareira) },
       { x: 2.6 * T, y: 13 * T, raio: 18, rotulo: "Olhar o barril", acao: () => this.dialogo.abrir(FALAS.barril) },

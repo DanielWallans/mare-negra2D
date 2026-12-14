@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { falasTome, falasVigia, marcarNpc } from "../sistemas/Missoes.js";
 import { clima } from "../sistemas/Som.js";
 import CenaMundo from "./CenaMundo.js";
 import { TILE, T } from "../arte/tiles.js";
@@ -174,16 +175,17 @@ export default class Cais extends CenaMundo {
     this.vigia = criarNpc(this, "vigia", 4 * T, 27.8 * T, null);
     passear(this, this.vigia, [[4 * T, 27.8 * T], [13.5 * T, 27.8 * T], [19.5 * T, 24.5 * T], [19.5 * T, 21 * T], [25.5 * T, 21 * T], [25.5 * T, 27.8 * T]], { velocidade: 22 });
     const lanterna = this.diaNoite.luz(this.vigia.x, this.vigia.y, 50);
+    marcarNpc(this, this.pescador, (f) => !f.tome || f.tome === 2);
+    marcarNpc(this, this.vigia, (f) => f.tome === 1);
     this.events.on("update", () => { lanterna.x = this.vigia.x + (this.vigia.flipX ? -5 : 5); lanterna.y = this.vigia.y - 12; });
   }
 
   criarAlvos() {
-    const sortear = (l) => l[Math.floor(Math.random() * l.length)];
     const conversa = (npc, falas) => { npc.olharPara(this.capitao); this.dialogo.abrir(falas); };
     const vigia = this.vigia;
     this.interacoes = criarInteracoes(this, this.capitao, [
-      { x: this.pescador.x, y: this.pescador.y, raio: 22, rotulo: "Falar com Tomé", acao: () => conversa(this.pescador, sortear(FALAS.pescador)) },
-      { get x() { return vigia.x; }, get y() { return vigia.y; }, raio: 22, rotulo: "Falar com o vigia", acao: () => conversa(vigia, sortear(FALAS.vigia)) },
+      { x: this.pescador.x, y: this.pescador.y, raio: 22, rotulo: "Falar com Tomé", acao: () => conversa(this.pescador, falasTome(this)) },
+      { get x() { return vigia.x; }, get y() { return vigia.y; }, raio: 22, rotulo: "Falar com o vigia", acao: () => conversa(vigia, falasVigia(this)) },
       { x: PORTA.x, y: PORTA.y + 6, raio: 20, rotulo: "Entrar na Âncora Torta", acao: () => this.irPara("Taverna", {}) },
       { x: SINO.x, y: SINO.y + 14, raio: 22, rotulo: "Tocar o sino", altura: 30, acao: () => this.perguntarSino() },
       { x: 9 * T, y: 26.2 * T, raio: 14, rotulo: "Ler a placa", acao: () => this.dialogo.abrir(FALAS.placa) },

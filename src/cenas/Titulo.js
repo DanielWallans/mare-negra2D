@@ -173,10 +173,11 @@ export default class Titulo extends Phaser.Scene {
       "Esc  configurações (volume e resolução)   M  liga/desliga o som",
       "",
       "Na luta, como numa mesa de RPG:",
-      "Atacar  D20 + 7, precisa de 15. Acertou, rola D8",
+      "Atacar  D20 + 7, precisa de 15. Acertou, rola D8 (o arpão dá +2)",
       "Defender  o Kraken só acerta com 14 ou mais",
       "Beber rum  5 de ouro, +5 de vida",
-      "Fugir  D20 + Astúcia, precisa de 12",
+      "Fugir  D20 + Astúcia, precisa de 12 (o amuleto dá +2)",
+      "Ajude o povo de Sal Negro: quem tem um pedido mostra um !",
       "",
       "O relógio anda: 10 minutos de dia, 10 de noite.",
     ];

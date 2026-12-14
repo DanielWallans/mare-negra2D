@@ -18,6 +18,7 @@ export const EPILOGO = [
 ];
 
 const T = "retrato-taverneiro", A = "retrato-anne", B = "retrato-barbacinza", N = "Narrador";
+const R = "retrato-garcom", C = "retrato-bebado", P = "retrato-pescador", V = "retrato-vigia";
 
 export const FALAS = {
   entrada: [
@@ -85,6 +86,44 @@ export const FALAS = {
     [{ quem: "Vigia Dorival", retrato: "retrato-vigia", texto: "Ontem as bolhas chegaram até a escada do cais. Nunca tinham vindo tão perto." }],
     [{ quem: "Vigia Dorival", retrato: "retrato-vigia", texto: "Se ouvir o sino, corra pra taverna. É o que todo mundo faz." }],
   ],
+
+  // missões: a conta da Rosa e o arpão do Tomé
+  missoes: {
+    rosaPede: [
+      { quem: "Rosa", retrato: R, texto: "Capitão, posso te pedir um favor? O Marujo Caolho bebe fiado faz uma semana. Já me deve dez moedas." },
+    ],
+    rosaPergunta: { quem: "Rosa", retrato: R, texto: "Comigo ele só ri. Com você, talvez ele pague. Cobra ele pra mim? Em troca te dou um prato de sopa quente." },
+    rosaAceitou: [{ quem: "Rosa", retrato: R, texto: "Obrigada! Ele fica encostado no balcão, balançando. Não tem como errar." }],
+    rosaRecusou: [{ quem: "Rosa", retrato: R, texto: "Tudo bem. Se mudar de ideia, a sopa continua no fogo." }],
+    rosaEsperando: [{ quem: "Rosa", retrato: R, texto: "E aí, cobrou o Caolho? Ele tá no balcão, de onde nunca sai." }],
+    rosaSopa: [
+      { quem: "Rosa", retrato: R, texto: "Ele te deu um dente de tubarão em vez de dinheiro? Bem a cara dele..." },
+      { quem: "Rosa", retrato: R, texto: "Fica com o dente, capitão. E toma, sopa de peixe. Feita com o último peixe de Sal Negro." },
+      { quem: N, texto: "A sopa esquenta até a alma. Vida +10." },
+    ],
+    marujoPaga: [
+      { quem: "Marujo Caolho", retrato: C, texto: "A Rosa te mandou? Hic... dez moedas eu não tenho. Mas tenho isso aqui." },
+      { quem: "Marujo Caolho", retrato: C, texto: "Um dente de tubarão. Dá sorte pra quem precisa correr. Leva pra ela e diz que eu paguei, tá?" },
+      { quem: N, texto: "Você ganhou o Amuleto de dente de tubarão. Astúcia +2: fica mais fácil fugir da luta." },
+    ],
+    tomePede: [
+      { quem: "Tomé, o pescador", retrato: P, texto: "Capitão... ontem a água borbulhou do meu lado e eu saí correndo. Deixei cair meu arpão em algum lugar da rua." },
+    ],
+    tomePergunta: { quem: "Tomé, o pescador", retrato: P, texto: "Tenho vergonha de procurar sozinho, com aquele bicho ali embaixo. Se achar, traz pra mim?" },
+    tomeAceitou: [{ quem: "Tomé, o pescador", retrato: P, texto: "Obrigado. O vigia anda a rua toda com a lanterna. Se alguém viu, foi ele." }],
+    tomeRecusou: [{ quem: "Tomé, o pescador", retrato: P, texto: "Entendo. Ninguém quer ficar muito tempo na rua hoje." }],
+    tomeEsperando: [{ quem: "Tomé, o pescador", retrato: P, texto: "Nada do arpão? Pergunta pro vigia, ele faz a ronda pela rua." }],
+    vigiaAchou: [
+      { quem: "Vigia Dorival", retrato: V, texto: "Um arpão? Achei um caído perto do poço, na ronda de ontem. Tava guardando aqui." },
+      { quem: "Vigia Dorival", retrato: V, texto: "É do Tomé? Então leva pra ele. E diz pra ele parar de largar as coisas na rua." },
+      { quem: N, texto: "Você pegou o arpão. Leve para o Tomé, no píer." },
+    ],
+    tomeArpao: [
+      { quem: "Tomé, o pescador", retrato: P, texto: "Meu arpão! Achei que nunca mais ia ver ele." },
+      { quem: "Tomé, o pescador", retrato: P, texto: "Sabe de uma coisa? Fica com ele, capitão. Você vai até o fim do píer. Eu não." },
+      { quem: N, texto: "Você ganhou o Arpão do Tomé. +2 no ataque contra o Kraken." },
+    ],
+  },
 
   placa: [{ quem: N, texto: "\"Píer de Sal Negro. Proibido pescar depois do sino.\"" }],
   sinoAntes: [

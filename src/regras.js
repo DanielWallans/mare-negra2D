@@ -26,9 +26,31 @@ export function beberRum(cap) {
   return { cap: { ...cap, ouro: cap.ouro - PRECO_RUM, vida }, msg: "O rum desce queimando. Vida +5." };
 }
 
-export function ataqueJogador(rng = Math.random) {
+// Itens que as missões dão. Cada um ajuda na luta.
+export const ARPAO = "Arpão do Tomé"; // +2 no ataque
+export const AMULETO = "Amuleto de dente de tubarão"; // +2 de astúcia (fugir)
+
+// Bônus total do ataque: o conhecimento do capitão (7) mais o arpão, se tiver.
+export function bonusAtaque(cap) {
+  return BONUS_CONHECIMENTO + (cap?.bau?.includes(ARPAO) ? 2 : 0);
+}
+
+// Coloca um item no baú (sem repetir). O amuleto também aumenta a astúcia.
+export function ganharItem(cap, item) {
+  if (cap.bau.includes(item)) return { ...cap, bau: [...cap.bau] };
+  const novo = { ...cap, bau: [...cap.bau, item] };
+  if (item === AMULETO) novo.astucia = cap.astucia + 2;
+  return novo;
+}
+
+// A sopa da Rosa: +10 de vida, de graça, sem passar do máximo.
+export function tomarSopa(cap) {
+  return { ...cap, vida: Math.min(VIDA_MAX, cap.vida + 10) };
+}
+
+export function ataqueJogador(rng = Math.random, bonus = BONUS_CONHECIMENTO) {
   const d20 = rolar(20, rng);
-  const total = d20 + BONUS_CONHECIMENTO;
+  const total = d20 + bonus;
   const acertou = total >= 15;
   const dano = acertou ? rolar(8, rng) : 0;
   return { d20, total, acertou, dano };

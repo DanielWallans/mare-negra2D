@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { rolar, novoCapitao, beberRum, ataqueJogador, ataqueKraken, tentarFuga, KRAKEN_VIDA } from "../src/regras.js";
+import { rolar, novoCapitao, beberRum, ataqueJogador, ataqueKraken, tentarFuga, KRAKEN_VIDA, bonusAtaque, ganharItem, tomarSopa, ARPAO, AMULETO } from "../src/regras.js";
 
 // rng que devolve, em ordem, os valores que fazem o dado cair nos números pedidos
 const dados = (lados, ...faces) => {
@@ -74,4 +74,23 @@ describe("tentarFuga", () => {
 
 it("Kraken tem 30 de vida", () => {
   expect(KRAKEN_VIDA).toBe(30);
+});
+
+describe("itens das missões", () => {
+  it("sem arpão o bônus é 7, com arpão é 9", () => {
+    expect(bonusAtaque(novoCapitao("A"))).toBe(7);
+    expect(bonusAtaque(ganharItem(novoCapitao("A"), ARPAO))).toBe(9);
+  });
+  it("com o arpão, D20 6 já acerta (6 + 9 = 15)", () => {
+    expect(ataqueJogador(dados([20, 8], 6, 3), 9)).toMatchObject({ total: 15, acertou: true });
+  });
+  it("o amuleto dá +2 de astúcia uma vez só", () => {
+    const c = ganharItem(ganharItem(novoCapitao("A"), AMULETO), AMULETO);
+    expect(c.astucia).toBe(5);
+    expect(c.bau).toEqual([AMULETO]);
+  });
+  it("a sopa cura 10 sem passar de 100", () => {
+    expect(tomarSopa({ vida: 20 }).vida).toBe(30);
+    expect(tomarSopa({ vida: 95 }).vida).toBe(100);
+  });
 });
