@@ -40,14 +40,39 @@ export const FALAS = {
     { quem: "Anne", retrato: A, texto: "Eu sou navegadora. Passei a semana observando o bicho: ele não é rápido, mas acerta forte quando você fica parado." },
     { quem: "Anne", retrato: A, texto: "Se a coisa apertar, se defenda. Ele erra muito mais quando você está com a guarda alta." },
   ],
-  anneDepois: [{ quem: "Anne", retrato: A, texto: "Guarda alta, capitão. E se a vida estiver baixa, o rum do Bartolomeu é ruim, mas funciona." }],
+  // depois da primeira conversa, a fala muda conforme a história (veja sistemas/Falas.js)
+  anneDepois: {
+    comeco: [
+      [{ quem: "Anne", retrato: A, texto: "Guarda alta, capitão. E se a vida estiver baixa, o rum do Bartolomeu é ruim, mas funciona." }],
+    ],
+    tentaculo: [
+      [{ quem: "Anne", retrato: A, texto: "Eu vi do farol, capitão. Você cortou um braço dele. Agora o bicho sabe que você existe." }],
+      [{ quem: "Anne", retrato: A, texto: "Aquele tentáculo era só o aviso. O Kraken aguenta muito mais e bate mais forte. Encha a vida antes de tocar o sino." }],
+    ],
+    derrota: [
+      [{ quem: "Anne", retrato: A, texto: "Você voltou respirando. Isso já é mais do que a maioria consegue. Da próxima vez, levante a guarda antes de a vida ficar baixa." }],
+      [{ quem: "Anne", retrato: A, texto: "Não tem vergonha em fugir, capitão. Navio parado no porto ainda navega. Navio no fundo, não." }],
+    ],
+  },
 
   barbacinza: [
     { quem: "Barbacinza", retrato: B, texto: "Heh. Sentou perto do fogo, sentou perto de mim. Quer ouvir uma história de velho?" },
     { quem: "Barbacinza", retrato: B, texto: "Quando eu era grumete, a maré também ficou preta. O Kraken subia toda noite, até alguém ter a coragem de chamá-lo." },
     { quem: "Barbacinza", retrato: B, texto: "Na ponta do píer tem um sino velho. Toque, e ele vem. Não toque se não estiver pronto." },
   ],
-  barbacinzaDepois: [{ quem: "Barbacinza", retrato: B, texto: "O sino, garoto. Na ponta do píer. E não esqueça: quem foge também vive para lutar outro dia." }],
+  barbacinzaDepois: {
+    comeco: [
+      [{ quem: "Barbacinza", retrato: B, texto: "O sino, garoto. Na ponta do píer. E não esqueça: quem foge também vive para lutar outro dia." }],
+    ],
+    tentaculo: [
+      [{ quem: "Barbacinza", retrato: B, texto: "Heh. Cortou um dedo dele, foi? No meu tempo, quem fazia isso ganhava rum de graça. E um inimigo para a vida toda." }],
+      [{ quem: "Barbacinza", retrato: B, texto: "O caminho até o sino está livre, garoto. Mas repare no silêncio da água. Ele está escutando." }],
+    ],
+    derrota: [
+      [{ quem: "Barbacinza", retrato: B, texto: "O mar te cuspiu de volta duas vezes, garoto. Ou ele não gosta do seu gosto, ou ainda quer alguma coisa de você." }],
+      [{ quem: "Barbacinza", retrato: B, texto: "Quem chamou o bicho no meu tempo também apanhou primeiro. Ninguém conta essa parte da história." }],
+    ],
+  },
 
   quadro: [
     { quem: N, texto: "PROCURA-SE: o Kraken da Maré Negra. Recompensa: 100 moedas de ouro. Falar com Bartolomeu." },
@@ -65,27 +90,75 @@ export const FALAS = {
   caisEntrada: [{ quem: N, texto: "Lá fora, o mar é uma mancha de tinta. No fim do píer, perto do sino, a água borbulha." }],
   caisNoite: [{ quem: N, texto: "A noite caiu. As lanternas do píer tremem, e a água borbulha mais forte." }],
   bote: [{ quem: N, texto: "Um bote meio afundado. O nome pintado no casco já sumiu." }],
-  // gente da taverna e do cais: cada conversa sorteia uma fala
-  garcom: [
-    [{ quem: "Rosa", retrato: "retrato-garcom", texto: "Mais um? Bartolomeu cobra, eu só carrego. E carrego rápido, que essa gente não gosta de esperar." }],
-    [{ quem: "Rosa", retrato: "retrato-garcom", texto: "Desde que a maré ficou preta, ninguém pede peixe. Só rum. Muito rum." }],
-    [{ quem: "Rosa", retrato: "retrato-garcom", texto: "O velho Barbacinza sabe mais do que conta. Pague uma bebida pra ele e escute." }],
-  ],
-  bebado: [
-    [{ quem: "Marujo Caolho", retrato: "retrato-bebado", texto: "Eu vi... hic... eu vi um olho amarelo do tamanho de uma vela grande. Ninguém acredita!" }],
-    [{ quem: "Marujo Caolho", retrato: "retrato-bebado", texto: "Não toca o sino, capitão. Não toca. Quem toca o sino... hic... acorda o que dorme." }],
-    [{ quem: "Marujo Caolho", retrato: "retrato-bebado", texto: "Perdi o olho numa briga. Ou foi numa aposta? Bah. Mais uma caneca!" }],
-  ],
-  pescador: [
-    [{ quem: "Tomé, o pescador", retrato: "retrato-pescador", texto: "Três noites sem um peixe. A água tá quente e escura, que nem sopa de tinta." }],
-    [{ quem: "Tomé, o pescador", retrato: "retrato-pescador", texto: "Às vezes a linha puxa sozinha. Forte. Aí eu corto e finjo que não vi nada." }],
-    [{ quem: "Tomé, o pescador", retrato: "retrato-pescador", texto: "Se for pro mar, capitão, leve sal no bolso. Dizem que o bicho não gosta." }],
-  ],
-  vigia: [
-    [{ quem: "Vigia Dorival", retrato: "retrato-vigia", texto: "Ronda da noite. Lanterna acesa, olho aberto e distância da ponta do píer." }],
-    [{ quem: "Vigia Dorival", retrato: "retrato-vigia", texto: "Ontem as bolhas chegaram até a escada do cais. Nunca tinham vindo tão perto." }],
-    [{ quem: "Vigia Dorival", retrato: "retrato-vigia", texto: "Se ouvir o sino, corra pra taverna. É o que todo mundo faz." }],
-  ],
+  // gente da taverna e do cais: cada conversa sorteia uma fala do momento da história
+  garcom: {
+    comeco: [
+      [{ quem: "Rosa", retrato: "retrato-garcom", texto: "Mais um? Bartolomeu cobra, eu só carrego. E carrego rápido, que essa gente não gosta de esperar." }],
+      [{ quem: "Rosa", retrato: "retrato-garcom", texto: "Desde que a maré ficou preta, ninguém pede peixe. Só rum. Muito rum." }],
+      [{ quem: "Rosa", retrato: "retrato-garcom", texto: "O velho Barbacinza sabe mais do que conta. Pague uma bebida pra ele e escute." }],
+    ],
+    favor: [
+      [{ quem: "Rosa", retrato: R, texto: "Olha quem chegou, o meu cobrador preferido! Se sobrar sopa, a primeira tigela é sua." }],
+      [{ quem: "Rosa", retrato: R, texto: "Ainda está com o dente do Caolho? Guarda bem. Foi a única conta que ele pagou na vida." }],
+    ],
+    tentaculo: [
+      [{ quem: "Rosa", retrato: R, texto: "O povo só fala de você, capitão. Hoje até deixaram gorjeta. Isso nunca aconteceu aqui." }],
+      [{ quem: "Rosa", retrato: R, texto: "É verdade que você venceu um tentáculo no píer? Limpa as botas antes de entrar, então." }],
+    ],
+    derrota: [
+      [{ quem: "Rosa", retrato: R, texto: "Te trouxeram pingando, capitão. Senta, que hoje o rum eu carrego devagar." }],
+      [{ quem: "Rosa", retrato: R, texto: "Passei a noite secando o chão onde te deitaram. Vê se da próxima vez volta andando." }],
+    ],
+  },
+  bebado: {
+    comeco: [
+      [{ quem: "Marujo Caolho", retrato: "retrato-bebado", texto: "Eu vi... hic... eu vi um olho amarelo do tamanho de uma vela grande. Ninguém acredita!" }],
+      [{ quem: "Marujo Caolho", retrato: "retrato-bebado", texto: "Não toca o sino, capitão. Não toca. Quem toca o sino... hic... acorda o que dorme." }],
+      [{ quem: "Marujo Caolho", retrato: "retrato-bebado", texto: "Perdi o olho numa briga. Ou foi numa aposta? Bah. Mais uma caneca!" }],
+    ],
+    tentaculo: [
+      [{ quem: "Marujo Caolho", retrato: C, texto: "Eu disse! Eu disse que tinha um bicho! Hic... agora todo mundo acredita, e ninguém me paga uma caneca." }],
+      [{ quem: "Marujo Caolho", retrato: C, texto: "Você venceu um braço dele? Hic... faltam os outros. Eu contei uma vez, mas dormi no sete." }],
+    ],
+    derrota: [
+      [{ quem: "Marujo Caolho", retrato: C, texto: "Hic... você também viu o olho amarelo, não viu? Bem-vindo ao clube, capitão. A gente bebe." }],
+      [{ quem: "Marujo Caolho", retrato: C, texto: "Caiu e levantou. Eu só caio. Hic... um brinde a você!" }],
+    ],
+  },
+  pescador: {
+    comeco: [
+      [{ quem: "Tomé, o pescador", retrato: "retrato-pescador", texto: "Três noites sem um peixe. A água tá quente e escura, que nem sopa de tinta." }],
+      [{ quem: "Tomé, o pescador", retrato: "retrato-pescador", texto: "Às vezes a linha puxa sozinha. Forte. Aí eu corto e finjo que não vi nada." }],
+      [{ quem: "Tomé, o pescador", retrato: "retrato-pescador", texto: "Se for pro mar, capitão, leve sal no bolso. Dizem que o bicho não gosta." }],
+    ],
+    favor: [
+      [{ quem: "Tomé, o pescador", retrato: P, texto: "Cuida bem do arpão, capitão. Ele era do meu pai. Nunca errou um peixe grande." }],
+      [{ quem: "Tomé, o pescador", retrato: P, texto: "Você foi o único que parou para me ajudar. Pescador não esquece dessas coisas." }],
+    ],
+    tentaculo: [
+      [{ quem: "Tomé, o pescador", retrato: P, texto: "Eu vi tudo daqui, capitão. Fiquei tão parado que até a linha parou de tremer." }],
+      [{ quem: "Tomé, o pescador", retrato: P, texto: "Depois que você venceu aquilo, senti um peixe beliscar. Um só. Mas era peixe!" }],
+    ],
+    derrota: [
+      [{ quem: "Tomé, o pescador", retrato: P, texto: "Vi você cair, capitão. Gritei pelo vigia o mais alto que pude. Ainda bem que ele corre." }],
+      [{ quem: "Tomé, o pescador", retrato: P, texto: "Se for tentar de novo, vá descansado. A água não tem pressa nenhuma." }],
+    ],
+  },
+  vigia: {
+    comeco: [
+      [{ quem: "Vigia Dorival", retrato: "retrato-vigia", texto: "Ronda da noite. Lanterna acesa, olho aberto e distância da ponta do píer." }],
+      [{ quem: "Vigia Dorival", retrato: "retrato-vigia", texto: "Ontem as bolhas chegaram até a escada do cais. Nunca tinham vindo tão perto." }],
+      [{ quem: "Vigia Dorival", retrato: "retrato-vigia", texto: "Se ouvir o sino, corra pra taverna. É o que todo mundo faz." }],
+    ],
+    tentaculo: [
+      [{ quem: "Vigia Dorival", retrato: V, texto: "Foi você que fez aquele barulho no píer? A água recuou dois degraus." }],
+      [{ quem: "Vigia Dorival", retrato: V, texto: "O píer está livre até o sino. Eu é que não vou lá conferir." }],
+    ],
+    derrota: [
+      [{ quem: "Vigia Dorival", retrato: V, texto: "Fui eu que te arrastei do píer. Você é mais pesado do que parece, capitão." }],
+      [{ quem: "Vigia Dorival", retrato: V, texto: "Se for voltar lá, me avisa. Assim eu já deixo a lanterna por perto." }],
+    ],
+  },
 
   // missões: a conta da Rosa e o arpão do Tomé
   missoes: {

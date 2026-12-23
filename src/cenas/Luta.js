@@ -369,6 +369,7 @@ export default class Luta extends Phaser.Scene {
     this.registry.set("cap", { ...c, ouro: c.ouro + this.inimigo.ouro });
     const f = this.registry.get("flags") ?? {};
     f.tentaculo = true;
+    f.derrota = false; // venceu: o povo para de falar da derrota
     this.registry.set("flags", f);
     salvar(this.registry);
     this.esconderDados();

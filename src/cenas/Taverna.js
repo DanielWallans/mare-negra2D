@@ -7,6 +7,7 @@ import { criarCapitao, criarNpc, passear } from "../sistemas/Capitao.js";
 import { criarInteracoes } from "../sistemas/Interacoes.js";
 import { beberRum } from "../regras.js";
 import { FALAS } from "../historia.js";
+import { sortearFala } from "../sistemas/Falas.js";
 
 const MAPA = [
   "######################",
@@ -54,7 +55,7 @@ export default class Taverna extends CenaMundo {
     this.criarAlvos();
 
     const flags = this.flags;
-    if (dados.derrota) this.dialogo.abrir(FALAS.derrota);
+    if (dados.derrota) { flags.derrota = true; this.dialogo.abrir(FALAS.derrota); }
     else if (!flags.entrou) { flags.entrou = true; this.dialogo.abrir(FALAS.entrada); }
   }
 
@@ -148,10 +149,10 @@ export default class Taverna extends CenaMundo {
     this.interacoes = criarInteracoes(this, this.capitao, [
       { x: 6 * T, y: 6 * T, raio: 26, rotulo: "Falar com Bartolomeu", altura: 30, acao: () => this.falarTaverneiro() },
       { x: this.anne.x, y: this.anne.y, raio: 22, rotulo: "Falar com Anne", acao: () => {
-        conversa(this.anne, f.anne ? FALAS.anneDepois : FALAS.anne); f.anne = true;
+        conversa(this.anne, f.anne ? sortearFala(FALAS.anneDepois, f) : FALAS.anne); f.anne = true;
       } },
       { x: this.barbacinza.x, y: this.barbacinza.y, raio: 22, rotulo: "Falar com Barbacinza", acao: () => {
-        conversa(this.barbacinza, f.barba ? FALAS.barbacinzaDepois : FALAS.barbacinza); f.barba = true;
+        conversa(this.barbacinza, f.barba ? sortearFala(FALAS.barbacinzaDepois, f) : FALAS.barbacinza); f.barba = true;
       } },
       { get x() { return t.garcom.x; }, get y() { return t.garcom.y; }, raio: 22, rotulo: "Falar com Rosa", acao: () => conversa(this.garcom, falasRosa(this)) },
       { x: this.bebado.x, y: this.bebado.y, raio: 22, rotulo: "Falar com o marujo", acao: () => conversa(this.bebado, falasMarujo(this)) },

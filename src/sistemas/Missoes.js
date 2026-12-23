@@ -1,6 +1,7 @@
 import { ARPAO, AMULETO, ganharItem, tomarSopa } from "../regras.js";
 import { FALAS } from "../historia.js";
 import { HEX, FONTE } from "../estilo.js";
+import { sortearFala } from "./Falas.js";
 
 // Duas missões pequenas com o povo de Sal Negro. Cada uma dá algo que ajuda contra o Kraken.
 //
@@ -11,7 +12,6 @@ import { HEX, FONTE } from "../estilo.js";
 //   3  Rosa deu a sopa (fim)              3  Tomé deu o arpão (fim)
 
 const M = FALAS.missoes;
-const sortear = (l) => l[Math.floor(Math.random() * l.length)];
 
 function flags(cena) {
   if (!cena.registry.get("flags")) cena.registry.set("flags", {});
@@ -43,11 +43,11 @@ export function falasRosa(cena) {
     mudarCapitao(cena, tomarSopa);
     return M.rosaSopa;
   }
-  return sortear(FALAS.garcom);
+  return sortearFala(FALAS.garcom, f, true);
 }
 
 export function falasMarujo(cena) {
-  if ((flags(cena).rosa ?? 0) !== 1) return sortear(FALAS.bebado);
+  if ((flags(cena).rosa ?? 0) !== 1) return sortearFala(FALAS.bebado, flags(cena));
   etapa(cena, "rosa", 2);
   mudarCapitao(cena, (c) => ganharItem(c, AMULETO));
   return M.marujoPaga;
@@ -65,11 +65,11 @@ export function falasTome(cena) {
     mudarCapitao(cena, (c) => ganharItem(c, ARPAO));
     return M.tomeArpao;
   }
-  return sortear(FALAS.pescador);
+  return sortearFala(FALAS.pescador, flags(cena), true);
 }
 
 export function falasVigia(cena) {
-  if ((flags(cena).tome ?? 0) !== 1) return sortear(FALAS.vigia);
+  if ((flags(cena).tome ?? 0) !== 1) return sortearFala(FALAS.vigia, flags(cena));
   etapa(cena, "tome", 2);
   return M.vigiaAchou;
 }
